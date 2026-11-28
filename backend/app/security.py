@@ -7,7 +7,7 @@ class RequestLimit:
     def __init__(self,app,max_bytes=11*1024*1024): self.app=app;self.max_bytes=max_bytes
     async def __call__(self,scope,receive,send):
         if scope['type']!='http' or scope['method'] not in ('POST','PUT','PATCH'): return await self.app(scope,receive,send)
-        limit=self.max_bytes if scope['path'] in ('/api/documents/extract','/api/quizzes/generate') else 512*1024
+        limit=self.max_bytes if scope['path'] in ('/api/documents/extract','/api/quizzes/generate','/api/library/upload') else 512*1024
         # Buffer only up to the cap, including clients without Content-Length.
         chunks=[];size=0
         while True:

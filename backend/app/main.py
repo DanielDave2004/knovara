@@ -8,7 +8,7 @@ from starlette.concurrency import run_in_threadpool
 import httpx
 from .extract import extract, ExtractionError, MAX_BYTES
 load_dotenv(Path(__file__).resolve().parents[1]/'.env')
-app=FastAPI(title='Knovara API',version='0.9.0')
+app=FastAPI(title='Knovara API',version='1.1.0')
 from .security import RequestLimit, UserLimiter
 app.add_middleware(RequestLimit)
 limiter=UserLimiter()
@@ -30,7 +30,7 @@ async def require_user(credentials: HTTPAuthorizationCredentials|None=Depends(be
     await limiter.check(user['id'])
     return user['id']
 @app.get('/health')
-def health(): return {'status':'ok','version':'0.9.0'}
+def health(): return {'status':'ok','version':'1.1.0'}
 @app.post('/api/documents/extract')
 async def extract_document(file: UploadFile=File(...), user_id: str=Depends(require_user)):
     filename=Path((file.filename or '').replace('\\','/')).name
@@ -155,3 +155,42 @@ async def manage_quiz(id: UUID, change: Change, user_id: str=Depends(require_use
             if not r.json(): raise HTTPException(404,'Quiz no longer exists.')
             return r.json()[0] if change.action!='delete' else {'deleted':True}
     except httpx.HTTPError: raise HTTPException(503,'Quiz database unavailable.')
+
+from .library import prepare_document, save_document, remove_object
+
+@app.post('/api/library/upload')
+async def upload_library_document(file: UploadFile=File(...), user_id: str=Depends(require_user)):
+    try:
+        data=await file.read(MAX_BYTES+1)
+        async with slots:
+            row=await run_in_threadpool(prepare_document,user_id,file.filename,data)
+    except ExtractionError as e: raise HTTPException(422,str(e))
+    except Exception: raise HTTPException(422,'Unable to read this document.')
+    finally: await file.close()
+    url,headers=database_config()
+    try:
+        async with httpx.AsyncClient(timeout=60) as client:
+            return await save_document(client,url,url.removesuffix('/rest/v1')+'/storage/v1',headers,row,data)
+    except httpx.HTTPError: raise HTTPException(503,'Upload interrupted. Refresh Documents and remove any incomplete item before retrying.')
+
+@app.post('/api/library/{id}/delete')
+async def delete_library_document(id: UUID,user_id: str=Depends(require_user)):
+    url,headers=database_config()
+    filters={'id':f'eq.{id}','user_id':f'eq.{user_id}'}
+    try:
+        async with httpx.AsyncClient(timeout=30) as client:
+            r=await client.get(url+'/documents',headers=headers,params=filters)
+            if not r.is_success: raise HTTPException(503,'Document library unavailable.')
+            if not r.json(): raise HTTPException(404,'Document not found.')
+            row=r.json()[0]
+            # Avoid deleting an in-flight upload. Incomplete items can be removed after two minutes.
+            from datetime import datetime, timezone
+            if row['status']=='pending' and (datetime.now(timezone.utc)-datetime.fromisoformat(row['created_at'].replace('Z','+00:00'))).total_seconds()<120:
+                raise HTTPException(409,'Upload may still be running. Try deletion after two minutes.')
+            r=await client.patch(url+'/documents',headers=headers,params=filters,json={'status':'deleting'})
+            if not r.is_success: raise HTTPException(503,'Unable to mark document for deletion.')
+            await remove_object(client,url.removesuffix('/rest/v1')+'/storage/v1',headers,row['object_path'])
+            r=await client.delete(url+'/documents',headers=headers,params=filters)
+            if not r.is_success: raise HTTPException(503,'File removed, but metadata cleanup failed. Retry deletion.')
+            return {'deleted':True}
+    except httpx.HTTPError: raise HTTPException(503,'Document deletion interrupted. Retry deletion.')
