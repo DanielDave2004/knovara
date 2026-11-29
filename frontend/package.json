@@ -10,15 +10,17 @@
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.1.0",
+    "@supabase/supabase-js": "^2.49.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "docx-preview": "^0.4.1",
     "lucide-react": "^0.468.0",
+    "pdfjs-dist": "4.10.38",
+    "pptx-preview": "^1.0.7",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.0.0",
-    "tailwind-merge": "^3.0.0",
-    "@supabase/supabase-js": "^2.49.0",
-    "pdfjs-dist": "4.10.38"
+    "tailwind-merge": "^3.0.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
