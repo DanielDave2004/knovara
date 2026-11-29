@@ -1,7 +1,7 @@
 import os, asyncio
 from pathlib import Path
 from dotenv import load_dotenv
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, BackgroundTasks
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
@@ -156,10 +156,11 @@ async def manage_quiz(id: UUID, change: Change, user_id: str=Depends(require_use
             return r.json()[0] if change.action!='delete' else {'deleted':True}
     except httpx.HTTPError: raise HTTPException(503,'Quiz database unavailable.')
 
-from .library import prepare_document, save_document, remove_object
+from .library import prepare_document, save_document, remove_object, claim_preview, build_preview, preview_path_for
+from . import preview as previews
 
 @app.post('/api/library/upload')
-async def upload_library_document(file: UploadFile=File(...), user_id: str=Depends(require_user)):
+async def upload_library_document(background: BackgroundTasks, file: UploadFile=File(...), user_id: str=Depends(require_user)):
     try:
         data=await file.read(MAX_BYTES+1)
         async with slots:
@@ -168,10 +169,37 @@ async def upload_library_document(file: UploadFile=File(...), user_id: str=Depen
     except Exception: raise HTTPException(422,'Unable to read this document.')
     finally: await file.close()
     url,headers=database_config()
+    storage=url.removesuffix('/rest/v1')+'/storage/v1'
     try:
         async with httpx.AsyncClient(timeout=60) as client:
-            return await save_document(client,url,url.removesuffix('/rest/v1')+'/storage/v1',headers,row,data)
+            saved=await save_document(client,url,storage,headers,row,data)
+            if saved['extension']!='pdf' and previews.available():
+                try:
+                    # The upload already succeeded, so a preview problem must never turn it into an error.
+                    if await claim_preview(client,url,headers,saved): background.add_task(build_preview,url,storage,headers,saved,data)
+                except (HTTPException,httpx.HTTPError): pass
+            return saved
     except httpx.HTTPError: raise HTTPException(503,'Upload interrupted. Refresh Documents and remove any incomplete item before retrying.')
+
+@app.post('/api/library/{id}/preview')
+async def request_library_preview(id: UUID, background: BackgroundTasks, user_id: str=Depends(require_user)):
+    url,headers=database_config()
+    storage=url.removesuffix('/rest/v1')+'/storage/v1'
+    filters={'id':f'eq.{id}','user_id':f'eq.{user_id}'}
+    try:
+        async with httpx.AsyncClient(timeout=30) as client:
+            r=await client.get(url+'/documents',headers=headers,params=filters)
+            if not r.is_success: raise HTTPException(503,'Document library unavailable.')
+            if not r.json(): raise HTTPException(404,'Document not found.')
+            row=r.json()[0]
+            if row['status']!='ready': raise HTTPException(409,'This document is not ready.')
+            if row['extension']=='pdf': raise HTTPException(422,'PDF files do not need a preview.')
+            if not previews.available(): return {'preview_status':'unavailable'}
+            if await claim_preview(client,url,headers,row):
+                background.add_task(build_preview,url,storage,headers,row,None)
+                return {'preview_status':'pending'}
+            return {'preview_status':row.get('preview_status') or 'pending'}
+    except httpx.HTTPError: raise HTTPException(503,'Document library unavailable.')
 
 @app.post('/api/library/{id}/delete')
 async def delete_library_document(id: UUID,user_id: str=Depends(require_user)):
@@ -189,7 +217,7 @@ async def delete_library_document(id: UUID,user_id: str=Depends(require_user)):
                 raise HTTPException(409,'Upload may still be running. Try deletion after two minutes.')
             r=await client.patch(url+'/documents',headers=headers,params=filters,json={'status':'deleting'})
             if not r.is_success: raise HTTPException(503,'Unable to mark document for deletion.')
-            await remove_object(client,url.removesuffix('/rest/v1')+'/storage/v1',headers,row['object_path'])
+            await remove_object(client,url.removesuffix('/rest/v1')+'/storage/v1',headers,row['object_path'],*([preview_path_for(row)] if row['extension']!='pdf' else []))
             r=await client.delete(url+'/documents',headers=headers,params=filters)
             if not r.is_success: raise HTTPException(503,'File removed, but metadata cleanup failed. Retry deletion.')
             return {'deleted':True}
