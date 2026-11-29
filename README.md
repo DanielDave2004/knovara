@@ -108,3 +108,6 @@ Based on the existing Knovara 0.9.0 source and its theme-aware K branding. The l
 6. For a deployed site: apply migration before pushing; keep current Vercel and Render environment variables and allow automatic redeploy. Use the same production origins; verify API health and login after deploy. Storage persists across backend restarts but is subject to Supabase account/project retention, quotas and service terms. Do not treat it as a permanent backup.
 
 Validation in preparation environment: 31 Python tests passed (including 6 library tests); frontend dependency installation failed because the npm cache did not contain dependencies. Full TypeScript/Vite build, browser PDF rendering, SQL migration, Storage API calls, and live two-account RLS testing are unverified. No production deployment performed.
+
+## Library refresh (v1.1.1)
+Book-inspired shelf and list layouts, format filters, sorting, drag-and-drop upload, and a reading guide. PDF text search lists matching pages and jumps to a selected page. Last page is saved locally per account and document on the current browser. Search is text-only and does not highlight exact passages or OCR scanned pages. Existing 005_documents.sql migration is sufficient; no new database changes or credentials. Backend version remains 1.1.0. Frontend TypeScript syntax checked; full build and live browser tests pending.
