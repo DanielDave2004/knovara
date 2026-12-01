@@ -15,8 +15,8 @@ const SHADOW_CSS = `
 .kn-stage mark{background:#fde68a;color:#000;border-radius:2px}
 .kn-stage mark.kn-active{background:#f59e0b}
 .kn-stage .docx-wrapper{background:transparent;padding:12px}
-.kn-stage .docx-wrapper>section.docx{box-shadow:0 1px 6px rgba(0,0,0,.25);margin-bottom:16px}
-.kn-stage .pptx-preview-wrapper{box-shadow:0 1px 6px rgba(0,0,0,.25)}
+.kn-stage .docx-wrapper>section.docx{box-shadow:0 0 0 1px var(--border);margin-bottom:16px}
+.kn-stage .pptx-preview-wrapper{box-shadow:0 0 0 1px var(--border)}
 .kn-stage .pptx-preview-wrapper-next,.kn-stage .pptx-preview-wrapper-pagination{display:none!important}
 `;
 
@@ -81,14 +81,15 @@ export function DocxViewer({blob,onFailed}:{blob:Blob;onFailed:(message:string)=
     if(!pages.length)throw new Error('empty');
     setNatural(Math.max(...pages.map(p=>p.offsetWidth))+24);
     setStatus('ready');
-   }catch{
+   }catch(error){
+    console.error('[Knovara] DOCX rendering failed',error);
     if(!disposed){setStatus('error');failed.current('Unable to draw this Word document, so the extracted text is shown instead.')}
    }
   })();
   return()=>{disposed=true;root.replaceChildren();stage.current=null};
  },[root,blob]);
 
- const fit=natural&&width?Math.min(1,(width-24)/natural):1;
+ const fit=natural&&width?Math.min(1,Math.max(1,width-24)/natural):1;
  useEffect(()=>{if(stage.current)stage.current.style.setProperty('zoom',String(fit*zoom))},[fit,zoom,status]);
 
  const focusMatch=useCallback((list:Match[],index:number)=>{
@@ -113,7 +114,7 @@ export function DocxViewer({blob,onFailed}:{blob:Blob;onFailed:(message:string)=
   setQuery(value);setMatches([]);setActive(0);setSearched(false);
  }
 
- return <section className="overflow-hidden rounded-xl border border-border bg-card">
+ return <section className="overflow-hidden rounded-lg border border-border bg-card">
   <SearchBar label="Search document text" placeholder="Find text in this document" query={query} onQuery={edit} onSubmit={find} disabled={status!=='ready'}>
    {searched&&<div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
     <span className="text-muted-foreground" role="status">{matches.length?`Match ${active+1} of ${matches.length}${matches.length>=1000?' (showing the first 1000)':''}`:'No matching text found'}</span>
@@ -126,12 +127,12 @@ export function DocxViewer({blob,onFailed}:{blob:Blob;onFailed:(message:string)=
   <div className="flex flex-wrap items-center justify-center gap-1 border-b border-border p-2"><ZoomControls zoom={zoom} setZoom={setZoom}/></div>
   <div ref={scroller} className="min-h-[55vh] max-h-[78vh] overflow-auto bg-muted p-3">
    {status==='loading'&&<p role="status" className="mb-2 text-sm text-muted-foreground">Drawing document…</p>}
-   <div ref={host} aria-label="Word document" role="document" className={status==='ready'?'mx-auto w-max max-w-none':status==='loading'?'invisible h-0 overflow-hidden':'hidden'}/>
+   <div ref={host} aria-label="Word document" role="document" className={status==='ready'?'mx-auto w-max max-w-none':status==='loading'?'invisible absolute w-max max-w-none pointer-events-none':'hidden'}/>
   </div>
  </section>;
 }
 
-type Previewer={slideCount:number;preview:(file:ArrayBuffer)=>Promise<unknown>;renderSingleSlide:(index:number)=>void;wrapper:HTMLElement;options:{height?:number};htmlRender:{options:{viewPort:{height?:number}}}};
+type Previewer={slideCount:number;preview:(file:ArrayBuffer)=>Promise<unknown>;renderSingleSlide:(index:number)=>void;wrapper?:HTMLElement;options?:{height?:number};htmlRender?:{options?:{viewPort?:{height?:number}}}};
 const SLIDE_WIDTH=960;
 
 export function PptxViewer({blob,storageKey,sections,search,onFailed}:{blob:Blob;storageKey:string;sections:{source:string;text:string}[];search:'loading'|'ready'|'error';onFailed:(message:string)=>void}){
@@ -163,8 +164,9 @@ export function PptxViewer({blob,storageKey,sections,search,onFailed}:{blob:Blob
     // The library draws slides at a fixed width and centres them in a 540px frame, which crops 4:3
     // decks. Read the real slide height, resize the frame to match, and draw the slide again.
     const height=stage.querySelector<HTMLElement>('.pptx-preview-slide-wrapper')?.offsetHeight||540;
-    p.options.height=height;p.htmlRender.options.viewPort.height=height;
-    p.wrapper.style.setProperty('height',`${height}px`);
+    if(p.options)p.options.height=height;
+    if(p.htmlRender?.options?.viewPort)p.htmlRender.options.viewPort.height=height;
+    p.wrapper?.style.setProperty('height',`${height}px`);
     previewer.current=p;
     setCount(p.slideCount);setSize({w:SLIDE_WIDTH,h:height});
     let start=0;
@@ -172,7 +174,8 @@ export function PptxViewer({blob,storageKey,sections,search,onFailed}:{blob:Blob
     p.renderSingleSlide(start);
     sanitizeRendered(stage);
     setIndex(start);setStatus('ready');
-   }catch{
+   }catch(error){
+    console.error('[Knovara] PPTX rendering failed',error);
     if(!disposed){setStatus('error');failed.current('Unable to draw this presentation, so the extracted text is shown instead.')}
    }
   })();
@@ -181,13 +184,15 @@ export function PptxViewer({blob,storageKey,sections,search,onFailed}:{blob:Blob
 
  function go(next:number){
   const p=previewer.current;if(!p||next<0||next>=count)return;
-  p.renderSingleSlide(next);
-  sanitizeRendered(p.wrapper);
+  try{
+   p.renderSingleSlide(next);
+   if(root)sanitizeRendered(root);
+  }catch(error){console.error('[Knovara] Slide navigation failed',error);setStatus('error');failed.current('Unable to draw this slide, so the extracted text is shown instead.');return}
   setIndex(next);
   try{localStorage.setItem(storageKey,String(next+1))}catch{/* storage unavailable */}
  }
 
- const fit=width?Math.min(1,(width-24)/size.w):1;
+ const fit=width?Math.min(1,Math.max(1,width-24)/size.w):1;
  const scale=fit*zoom;
  function find(){
   const term=query.trim().toLocaleLowerCase().replace(/\s+/g,' ');
@@ -201,7 +206,7 @@ export function PptxViewer({blob,storageKey,sections,search,onFailed}:{blob:Blob
   if(found.length)go(found[0]);
  }
 
- return <section className="overflow-hidden rounded-xl border border-border bg-card">
+ return <section className="overflow-hidden rounded-lg border border-border bg-card">
   <SearchBar label="Search presentation text" placeholder="Find text in this presentation" query={query} onQuery={v=>{setQuery(v);setHits([]);setSearched(false)}} onSubmit={find} disabled={status!=='ready'||search!=='ready'}>
    {status==='ready'&&search==='loading'&&<p className="mt-2 text-xs text-muted-foreground" role="status">Getting search ready…</p>}
    {status==='ready'&&search==='error'&&<p className="mt-2 text-xs text-muted-foreground" role="status">Search is not available right now.</p>}
@@ -219,7 +224,7 @@ export function PptxViewer({blob,storageKey,sections,search,onFailed}:{blob:Blob
   </div>
   <div ref={scroller} tabIndex={0} aria-label="Slide" onKeyDown={e=>{if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();go(index+1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(index-1)}}} className="min-h-[55vh] max-h-[78vh] overflow-auto bg-muted p-3 outline-none focus-visible:ring-2 focus-visible:ring-primary">
    {status==='loading'&&<p role="status" className="mb-2 text-sm text-muted-foreground">Drawing presentation…</p>}
-   <div className={status==='ready'?'mx-auto':status==='loading'?'invisible h-0 overflow-hidden':'hidden'} style={{width:size.w*scale,height:size.h*scale}}>
+   <div className={status==='ready'?'mx-auto':status==='loading'?'invisible absolute pointer-events-none':'hidden'} style={{width:size.w*scale,height:size.h*scale}}>
     <div ref={host} style={{width:size.w,height:size.h,transform:`scale(${scale})`,transformOrigin:'top left'}}/>
    </div>
   </div>
