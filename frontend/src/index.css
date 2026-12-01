@@ -46,3 +46,15 @@ body{margin:0;min-width:320px;background:var(--background);color:var(--foregroun
 .kn-book{background:var(--accent);color:var(--foreground)}
 .kn-book-spine{border-color:color-mix(in srgb,var(--primary) 35%,var(--border))}
 .kn-app .kn-book svg,.kn-book-format{color:var(--accent-foreground)}
+
+/* File format identifiers: restrained semantic colors, independent of brand. */
+.kn-book-pdf,.kn-file-pdf{--file-bg:#fce8e8;--file-ink:#a51d2d;--file-border:#efb9bf}
+.kn-book-docx,.kn-file-docx{--file-bg:#e8f0fc;--file-ink:#194b9b;--file-border:#b8cdef}
+.kn-book-pptx,.kn-file-pptx{--file-bg:#fff0e3;--file-ink:#9b410d;--file-border:#efc8a5}
+.dark .kn-book-pdf,.dark .kn-file-pdf{--file-bg:#382127;--file-ink:#fda4af;--file-border:#75404a}
+.dark .kn-book-docx,.dark .kn-file-docx{--file-bg:#202d46;--file-ink:#a5c9ff;--file-border:#3d5680}
+.dark .kn-book-pptx,.dark .kn-file-pptx{--file-bg:#392a20;--file-ink:#fdba85;--file-border:#785037}
+.kn-app .kn-book{background:var(--file-bg,var(--accent));border-color:var(--file-border,var(--border))}
+.kn-app .kn-book .kn-book-spine{border-color:var(--file-border,var(--border))}
+.kn-app .kn-book svg,.kn-app .kn-book .kn-book-format{color:var(--file-ink,var(--accent-foreground))}
+.kn-file-badge{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;padding:3px 6px;border:1px solid var(--file-border,var(--border));border-radius:4px;background:var(--file-bg,var(--muted));color:var(--file-ink,var(--foreground));font-family:var(--font-mono);font-size:11px;font-weight:600;line-height:1.3}

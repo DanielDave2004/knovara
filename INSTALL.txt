@@ -1,0 +1,1 @@
+Apply over the dense layout update. Replace frontend/src/pages/create.tsx and frontend/src/index.css only. Run npm run build in frontend, then git add . and commit/push. Requires existing TanStack Query integration. No backend changes.
