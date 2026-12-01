@@ -1,0 +1,1 @@
+Extract into the existing repository root, replacing matching frontend files. Run cd frontend, npm run build, cd .., git add ., git status, git commit -m "style: unify full-width workspace layouts", git push origin main. No backend changes. Based on prior ZIP updates; review local changes before replacing files.
