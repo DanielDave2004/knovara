@@ -1,0 +1,12 @@
+Extract frontend/ into the existing repository root (merge folders and replace the three matching files).
+Run from the repository root:
+cd frontend
+npm install @tanstack/react-query@5
+npm run build
+cd ..
+git add .
+git status
+git commit -m "feat: integrate TanStack Query for library and dashboard"
+git push origin main
+
+Only three source files are changed. npm install updates package.json and package-lock.json together. No backend, reader, or SQL changes. Check that no secrets or unrelated files are staged before committing.
