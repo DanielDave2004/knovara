@@ -29,8 +29,19 @@ async def require_user(credentials: HTTPAuthorizationCredentials|None=Depends(be
     if not user.get('id'): raise HTTPException(401,'Invalid user session.')
     await limiter.check(user['id'])
     return user['id']
+
 @app.get('/health')
-def health(): return {'status':'ok','version':'1.1.0'}
+def health():
+    import shutil
+
+    return {
+        'status': 'ok',
+        'version': '1.1.2',
+        'office_preview_available': previews.available(),
+        'libreoffice_path': shutil.which('soffice'),
+        'preview_enabled': os.getenv('PREVIEW_ENABLED', '1')
+    }
+
 @app.post('/api/documents/extract')
 async def extract_document(file: UploadFile=File(...), user_id: str=Depends(require_user)):
     filename=Path((file.filename or '').replace('\\','/')).name
