@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from '@/components/ui/loading-skeleton';
 import {PageNumber} from '@/components/ui/page-number';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {ChevronDown,ChevronLeft,ChevronRight,ChevronUp,RotateCcw,Search,ZoomIn,ZoomOut} from 'lucide-react';
@@ -127,7 +128,7 @@ export function DocxViewer({blob,onFailed}:{blob:Blob;onFailed:(message:string)=
   </SearchBar>
   <div className="flex flex-wrap items-center justify-center gap-1 border-b border-border p-2"><ZoomControls zoom={zoom} setZoom={setZoom}/></div>
   <div ref={scroller} className="min-h-[55vh] max-h-[78vh] overflow-auto bg-muted p-3">
-   {status==='loading'&&<p role="status" className="mb-2 text-sm text-muted-foreground">Drawing document…</p>}
+   {status==='loading'&&<LoadingSkeleton label="Drawing document…" variant="reader"/>}
    <div ref={host} aria-label="Word document" role="document" className={status==='ready'?'mx-auto w-max max-w-none':status==='loading'?'invisible absolute w-max max-w-none pointer-events-none':'hidden'}/>
   </div>
  </section>;
@@ -224,7 +225,7 @@ export function PptxViewer({blob,storageKey,sections,search,onFailed}:{blob:Blob
    <ZoomControls zoom={zoom} setZoom={setZoom}/>
   </div>
   <div ref={scroller} tabIndex={0} aria-label="Slide" onKeyDown={e=>{if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();go(index+1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(index-1)}}} className="min-h-[55vh] max-h-[78vh] overflow-auto bg-muted p-3 outline-none focus-visible:ring-2 focus-visible:ring-primary">
-   {status==='loading'&&<p role="status" className="mb-2 text-sm text-muted-foreground">Drawing presentation…</p>}
+   {status==='loading'&&<LoadingSkeleton label="Drawing presentation…" variant="reader"/>}
    <div className={status==='ready'?'mx-auto':status==='loading'?'invisible absolute pointer-events-none':'hidden'} style={{width:size.w*scale,height:size.h*scale}}>
     <div ref={host} style={{width:size.w,height:size.h,transform:`scale(${scale})`,transformOrigin:'top left'}}/>
    </div>

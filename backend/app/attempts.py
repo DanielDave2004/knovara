@@ -86,7 +86,6 @@ async def start_attempt(client,url,headers,user,config):
     quizzes=await get_rows(client,url,headers,'quizzes',{'id':f'eq.{config.quiz_id}','user_id':f'eq.{user}'})
     if not quizzes: raise HTTPException(404,'Quiz not found.')
     q=quizzes[0]; questions=q['questions']
-    if q.get('archived'): raise HTTPException(409,'Restore this quiz before starting a new attempt.')
     if not questions: raise HTTPException(422,'Quiz has no questions.')
     if config.shuffle:
         rng=SystemRandom(); rng.shuffle(questions)

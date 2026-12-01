@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from '@/components/ui/loading-skeleton';
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
 import type {Session} from '@supabase/supabase-js';
 import {supabase} from '@/lib/supabase';
@@ -16,4 +17,4 @@ export function AuthProvider({children}:{children:ReactNode}){
  return <Context.Provider value={state}>{children}</Context.Provider>;
 }
 export const useAuth=()=>useContext(Context);
-export function Protected(){const {session,loading,recovery}=useAuth();if(loading)return <main className="p-8 text-center" role="status">Loading your workspace…</main>;if(recovery)return <Navigate to="/reset-password" replace/>;return session?<Outlet/>:<Navigate to="/login" replace/>;}
+export function Protected(){const {session,loading,recovery}=useAuth();if(loading)return <main className="mx-auto max-w-4xl p-4"><LoadingSkeleton label="Loading your workspace…" variant="detail"/></main>;if(recovery)return <Navigate to="/reset-password" replace/>;return session?<Outlet/>:<Navigate to="/login" replace/>;}

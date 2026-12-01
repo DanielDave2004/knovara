@@ -1,1 +1,11 @@
-Apply over the dense layout update. Replace frontend/src/pages/create.tsx and frontend/src/index.css only. Run npm run build in frontend, then git add . and commit/push. Requires existing TanStack Query integration. No backend changes.
+Apply to your existing Knovara repository after the custom feedback update. Replace the matching frontend and backend files. Do not replace main.py on the backend or your environment files.
+
+cd frontend
+npm run build
+cd ..
+git add .
+git status
+git commit -m "feat: simplify quizzes and add skeletons and confirmations"
+git push origin main
+
+Redeploy Vercel and Render. No migration or additional dependencies required if TanStack Query is already installed. Archive/favorite controls and filters are removed; old archived quizzes are visible and can start attempts after backend redeployment. Legacy database flags and management API remain for compatibility. Existing files and quiz records are not deleted. Confirmations apply to consequential in-app actions, not every click or browser-level navigation. Validation: TS syntax transpilation, Python compilation, git diff check; full build and browser tests not run.
