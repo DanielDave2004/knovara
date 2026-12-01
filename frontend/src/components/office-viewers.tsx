@@ -1,3 +1,4 @@
+import {PageNumber} from '@/components/ui/page-number';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {ChevronDown,ChevronLeft,ChevronRight,ChevronUp,RotateCcw,Search,ZoomIn,ZoomOut} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -45,7 +46,7 @@ function ZoomControls({zoom,setZoom}:{zoom:number;setZoom:(fn:(z:number)=>number
 
 function SearchBar({label,placeholder,query,onQuery,onSubmit,busy,disabled,children}:{label:string;placeholder:string;query:string;onQuery:(v:string)=>void;onSubmit:()=>void;busy?:boolean;disabled?:boolean;children?:ReactNode}){
  return <div className="border-b border-border p-3">
-  <form className="flex flex-wrap items-center gap-2" onSubmit={e=>{e.preventDefault();onSubmit()}}>
+  <form noValidate className="flex flex-wrap items-center gap-2" onSubmit={e=>{e.preventDefault();onSubmit()}}>
    <label className="flex min-w-40 flex-1 items-center gap-2 rounded-lg border border-border px-3"><Search size={17}/><input aria-label={label} className="w-full bg-transparent py-2 outline-none" placeholder={placeholder} value={query} onChange={e=>onQuery(e.target.value)}/></label>
    <Button type="submit" variant="outline" disabled={disabled||!query.trim()||busy}>{busy?'Searching…':'Find'}</Button>
   </form>
@@ -217,7 +218,7 @@ export function PptxViewer({blob,storageKey,sections,search,onFailed}:{blob:Blob
   </SearchBar>
   <div className="flex flex-wrap items-center justify-center gap-2 border-b border-border p-3">
    <Button type="button" variant="outline" size="icon" aria-label="Previous slide" disabled={status!=='ready'||index<=0} onClick={()=>go(index-1)}><ChevronLeft size={18}/></Button>
-   <label className="flex items-center gap-2 text-sm"><input aria-label="Slide number" type="number" min={1} max={Math.max(1,count)} value={status==='ready'?index+1:''} disabled={status!=='ready'} onChange={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=1&&n<=count)go(n-1)}} className="w-16 rounded border border-border bg-background p-2 text-center"/> / {count||'—'}</label>
+   <label className="flex items-center gap-2 text-sm"><PageNumber label="Slide number" value={index+1} max={Math.max(1,count)} disabled={status!=='ready'} onChange={n=>go(n-1)}/> / {count||'—'}</label>
    <Button type="button" variant="outline" size="icon" aria-label="Next slide" disabled={status!=='ready'||index>=count-1} onClick={()=>go(index+1)}><ChevronRight size={18}/></Button>
    <span className="mx-1 h-6 border-l border-border"/>
    <ZoomControls zoom={zoom} setZoom={setZoom}/>

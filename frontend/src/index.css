@@ -58,3 +58,7 @@ body{margin:0;min-width:320px;background:var(--background);color:var(--foregroun
 .kn-app .kn-book .kn-book-spine{border-color:var(--file-border,var(--border))}
 .kn-app .kn-book svg,.kn-app .kn-book .kn-book-format{color:var(--file-ink,var(--accent-foreground))}
 .kn-file-badge{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;padding:3px 6px;border:1px solid var(--file-border,var(--border));border-radius:4px;background:var(--file-bg,var(--muted));color:var(--file-ink,var(--foreground));font-family:var(--font-mono);font-size:11px;font-weight:600;line-height:1.3}
+
+/* Inline validation follows the application theme. */
+.field[aria-invalid="true"]{border-color:var(--destructive)}
+.field[aria-invalid="true"]:focus{outline-color:var(--destructive)}

@@ -1,3 +1,4 @@
+import {useConfirm} from '@/components/ui/confirm-dialog';
 import {useRef,useState} from 'react';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {Link} from 'react-router-dom';
@@ -8,7 +9,7 @@ import {Button} from '@/components/ui/button';
 import {downloadDocument,libraryRequest,type LibraryDocument} from '@/lib/documents';
 const MB=1024*1024;
 function message(e:unknown){return e instanceof Error?e.message:typeof e==='object'&&e!==null&&'message' in e?String(e.message):'Document operation failed.'}
-export function Documents(){
+export function Documents(){const ask=useConfirm();
  const {session}=useAuth();const [query,setQuery]=useState(''),[error,setError]=useState(''),[downloading,setDownloading]=useState(false);const input=useRef<HTMLInputElement>(null);const [layout,setLayout]=useState<'shelf'|'list'>('shelf'),[format,setFormat]=useState('all'),[sort,setSort]=useState('recent'),[drag,setDrag]=useState(false);
  const queryClient=useQueryClient();const key=['documents',session?.user.id] as const;
  const library=useQuery({queryKey:key,enabled:!!session?.user.id,queryFn:async({signal})=>{const {data,error}=await client().from('documents').select('*').order('created_at',{ascending:false}).abortSignal(signal);if(error)throw error;return (data??[]) as LibraryDocument[];},refetchInterval:q=>q.state.data?.some(d=>d.preview_status==='pending')?5000:false});
@@ -18,7 +19,7 @@ export function Documents(){
  const removeMutation=useMutation({mutationFn:async(doc:LibraryDocument)=>{if(!session)throw new Error('Sign in first.');return libraryRequest(`${doc.id}/delete`,session.access_token);},onError:e=>setError(message(e)),onSettled:()=>queryClient.invalidateQueries({queryKey:key,exact:true})});
  const busy=downloading||uploadMutation.isPending||removeMutation.isPending;
  async function upload(file?:File){if(!file||!session||busy)return;setError('');if(!/\.(pdf|docx|pptx)$/i.test(file.name)||!file.size||file.size>10*MB){setError('Choose a PDF, DOCX or PPTX up to 10 MB.');return;}uploadMutation.mutate(file)}
- async function remove(doc:LibraryDocument){if(!session||busy||!window.confirm(`Delete ${doc.filename} from your library? Existing quizzes will be kept.`))return;setError('');removeMutation.mutate(doc)}
+ async function remove(doc:LibraryDocument){if(!session||busy)return;if(!await ask({title:"Delete document?",description:`${doc.filename} will be removed from your library. Existing quizzes will be kept.`,action:"Delete document",destructive:true}))return;setError('');removeMutation.mutate(doc)}
  async function download(doc:LibraryDocument){setDownloading(true);setError('');try{const blob=await downloadDocument(doc);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=doc.filename;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e){setError(message(e))}finally{setDownloading(false)}}
  const total=rows.reduce((n,d)=>n+d.size_bytes,0);
  const visible=rows.filter(d=>d.filename.toLowerCase().includes(query.toLowerCase())&&(format==='all'||d.extension===format)).sort((a,b)=>sort==='name'?a.filename.localeCompare(b.filename):sort==='oldest'?a.created_at.localeCompare(b.created_at):b.created_at.localeCompare(a.created_at));
