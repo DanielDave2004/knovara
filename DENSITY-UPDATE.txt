@@ -1,0 +1,4 @@
+Knovara compact spacing update
+Apply on top of the professional-color-compact-ui and neutral-ui-redesign updates. Copy frontend/ into the existing repository. Do not replace .git or .env files.
+Run cd frontend && npm run build, then commit and push from the repository root.
+No backend or package changes. Existing PDF/DOCX continuous scrolling and PPTX single-slide navigation are retained.
