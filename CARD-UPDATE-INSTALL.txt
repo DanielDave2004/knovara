@@ -1,0 +1,1 @@
+Extract into the repository root, replacing corresponding files. Based on the flat workspace and full-width workspace updates. Run cd frontend, npm run build, cd .., git add ., git status, git commit -m "style: restore compact workspace cards", git push origin main. No backend changes. Back up local edits first.
