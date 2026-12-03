@@ -1,0 +1,12 @@
+Knovara Settings update
+
+Apply after the prior updates. Copy the files in this ZIP into the existing repository, preserving their paths. Do not replace your .git directory or .env files. Review git diff before committing; these files were reconstructed from the available ZIP updates rather than your current local repository.
+
+1. In Supabase SQL Editor, execute supabase/migrations/007_settings_usage.sql (requires migration 002). It provides only the signed-in user's daily generation count. All other settings work without this migration.
+2. In the repository: cd frontend, npm run build, cd ..
+3. git add . ; git status ; git commit -m "feat: add functional workspace settings" ; git push origin main
+4. Vercel redeploy. No Render or dependency changes.
+
+Settings includes seven categories. Account uses existing profile editor, email reset and connected provider display. Theme is browser-specific, study preferences are browser-local and scoped to the signed-in user. Defaults are applied to new quiz creation, library view and study session setup. Storage reports reserved original bytes, not converted preview bytes. Export downloads owned metadata and quiz/attempt records, not original documents or authentication secrets. Sign out everywhere uses Supabase global sign-out. Notifications, legal pages, feedback submission, account deletion, avatar editing, account linking, interface density and cross-device preference sync are not implemented. Unsupported options are not presented as working buttons. Existing sidebar and operating system reduced-motion behavior are unchanged.
+
+Verification: TypeScript syntax transpilation only; full build and live authentication, storage, SQL execution and UI behavior not tested.

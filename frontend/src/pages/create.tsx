@@ -1,3 +1,4 @@
+import {readPreferences} from '@/lib/preferences';
 import {LoadingSkeleton} from '@/components/ui/loading-skeleton';
 import {useConfirm} from '@/components/ui/confirm-dialog';
 import {useState,useRef,useEffect} from 'react';
@@ -11,12 +12,13 @@ type Extracted={filename:string;file_size:number;word_count:number;character_cou
 const api=(import.meta.env.VITE_API_URL||'http://localhost:8000').replace(/\/$/,'');
 export function CreateQuiz(){const ask=useConfirm();
  const navigate=useNavigate();const [params,setParams]=useSearchParams();const documentId=params.get('document');
+ const {session}=useAuth();const prefs=readPreferences(session?.user.id);
  const kinds=['multiple_choice','true_false','identification','fill_blank','multiple_select'];
- const [title,setTitle]=useState(''),[subject,setSubject]=useState(''),[count,setCount]=useState(10),[difficulty,setDifficulty]=useState('Medium'),[language,setLanguage]=useState('English'),[types,setTypes]=useState(['multiple_choice','true_false']),[consent,setConsent]=useState(false),[generating,setGenerating]=useState(false),[genError,setGenError]=useState('');
- const {session}=useAuth();const input=useRef<HTMLInputElement>(null);
+ const [title,setTitle]=useState(''),[subject,setSubject]=useState(''),[count,setCount]=useState(prefs.count),[difficulty,setDifficulty]=useState(prefs.difficulty),[language,setLanguage]=useState(prefs.language),[types,setTypes]=useState(prefs.types),[consent,setConsent]=useState(false),[generating,setGenerating]=useState(false),[genError,setGenError]=useState('');
+ const input=useRef<HTMLInputElement>(null);
  const [file,setFile]=useState<File|null>(null),[result,setResult]=useState<Extracted|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[drag,setDrag]=useState(false);
  const queryClient=useQueryClient();
- const [saveToLibrary,setSaveToLibrary]=useState(true),[savedDocument,setSavedDocument]=useState<LibraryDocument|null>(null),[saveError,setSaveError]=useState('');
+ const [saveToLibrary,setSaveToLibrary]=useState(prefs.saveToLibrary),[savedDocument,setSavedDocument]=useState<LibraryDocument|null>(null),[saveError,setSaveError]=useState('');
  const [loadRevision,setLoadRevision]=useState(0);
  const [libraryOpen,setLibraryOpen]=useState(false),[librarySearch,setLibrarySearch]=useState('');
  const library=useQuery({queryKey:['documents',session?.user.id],enabled:libraryOpen&&!!session?.user.id,queryFn:async({signal})=>{const {data,error}=await client().from('documents').select('*').order('created_at',{ascending:false}).abortSignal(signal);if(error)throw error;return (data??[]) as LibraryDocument[];},refetchInterval:q=>q.state.data?.some(d=>d.preview_status==='pending')?5000:false});
@@ -24,7 +26,7 @@ export function CreateQuiz(){const ask=useConfirm();
  function clearDocumentParam(){if(documentId){const next=new URLSearchParams(params);next.delete('document');setParams(next,{replace:true});}}
  function selectDocument(id:string){if(busy||generating)return;setLibraryOpen(false);if(id===documentId&&file)return;const next=new URLSearchParams(params);next.set('document',id);if(id===documentId){setLoadRevision(n=>n+1);return;}setParams(next,{replace:true});}
  useEffect(()=>{if(!documentId||!session)return;let active=true;setBusy(true);setSavedDocument(null);setSaveError('');setFile(null);setResult(null);setConsent(false);setError('');setGenError('');void (async()=>{try{const doc=await getDocument(documentId);if(doc.status!=='ready')throw new Error('Document not ready.');const blob=await downloadDocument(doc);if(active)setFile(new File([blob],doc.filename,{type:blob.type}));}catch(e){if(active)setError(e instanceof Error?e.message:'Unable to load saved document.');}finally{if(active)setBusy(false)}})();return()=>{active=false}},[documentId,session?.user.id,loadRevision]);
- function choose(f?:File){if(!f||busy||generating)return;clearDocumentParam();setSavedDocument(null);setSaveError('');setSaveToLibrary(true);setLibraryOpen(false);setResult(null);setError('');setGenError('');setConsent(false);setFile(null);if(!/\.(pdf|docx|pptx)$/i.test(f.name)||f.size===0||f.size>10*1024*1024){setError('Select a PDF, DOCX or PPTX file up to 10 MB.');return;}setFile(f);}
+ function choose(f?:File){if(!f||busy||generating)return;clearDocumentParam();setSavedDocument(null);setSaveError('');setSaveToLibrary(prefs.saveToLibrary);setLibraryOpen(false);setResult(null);setError('');setGenError('');setConsent(false);setFile(null);if(!/\.(pdf|docx|pptx)$/i.test(f.name)||f.size===0||f.size>10*1024*1024){setError('Select a PDF, DOCX or PPTX file up to 10 MB.');return;}setFile(f);}
  async function saveSelectedFile(source:File,token:string,userId:string){
   const key=['documents',userId];
   try{
