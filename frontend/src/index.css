@@ -73,3 +73,38 @@ html::-webkit-scrollbar-track, .kn-app ::-webkit-scrollbar-track, .kn-landing ::
 html::-webkit-scrollbar-thumb, .kn-app ::-webkit-scrollbar-thumb, .kn-landing ::-webkit-scrollbar-thumb, .kn-auth ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted-foreground) 32%, var(--background)); border-radius: 999px; }
 html::-webkit-scrollbar-thumb:hover, .kn-app ::-webkit-scrollbar-thumb:hover, .kn-landing ::-webkit-scrollbar-thumb:hover, .kn-auth ::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
 @media (forced-colors: active) { html, .kn-app, .kn-landing, .kn-auth, .kn-app *, .kn-landing *, .kn-auth * { scrollbar-color: auto; } }
+
+/* Responsive adaptations only. Desktop tokens and existing layout are unchanged. */
+@media screen and (max-width:1023.98px){
+ body{min-width:0}
+ #root,.kn-app,.kn-landing{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ .kn-app main,.kn-landing main{min-width:0;max-width:100%}
+ .kn-app main :where(section,article,header,fieldset,form),.kn-landing main :where(section,article,header,fieldset,form){min-width:0;max-width:100%}
+ .kn-app main :where(img,video):not(.kn-stage *):not([role="document"] *),.kn-landing :where(img,video){max-width:100%;height:auto}
+ .kn-app :where(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=file]),.kn-auth :where(input,select,textarea):not([type=checkbox]):not([type=radio]),.kn-landing :where(input,select,textarea):not([type=checkbox]):not([type=radio]){font-size:16px;max-width:100%;min-height:44px}
+ .kn-app :where(button,a.inline-flex,a[class*="rounded"],select):not(.kn-stage *):not(.sr-only),.kn-landing :where(button,a.inline-flex),.kn-auth :where(button,a.inline-flex){min-height:44px;touch-action:manipulation}
+ .kn-app :where(button[aria-label]):not(.kn-stage *),.kn-landing :where(button[aria-label]),.kn-auth :where(button[aria-label]){min-width:44px}
+ .kn-app :where(input[type=checkbox],input[type=radio]),.kn-auth :where(input[type=checkbox],input[type=radio]){width:18px;height:18px;flex-shrink:0}
+ .kn-app label:has(input[type=checkbox]),.kn-app label:has(input[type=radio]){min-height:40px}
+ .kn-mobile-drawer{height:100dvh;padding-top:max(.75rem,env(safe-area-inset-top));padding-bottom:max(.75rem,env(safe-area-inset-bottom));overscroll-behavior:contain}
+ .kn-mobile-drawer nav a{min-height:44px}
+ .kn-landing header nav a{display:flex;align-items:center;min-height:44px}
+ .kn-app main :where(table):not(.kn-stage *):not([role="document"] *),.kn-landing main :where(table){display:block;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+ .kn-app main :where(.reader-root){min-width:0;max-width:100%}
+ .kn-app main :where([role="img"]){max-width:100%}
+ .kn-auth{max-width:calc(100% - 1.5rem);max-height:calc(100dvh - 1.5rem);overscroll-behavior:contain}
+}
+@media screen and (max-width:639.98px){
+ .kn-app h1:not(.kn-stage *){font-size:clamp(1.25rem,5vw,1.5rem)}
+ .kn-app main :where(.kn-stat-strip){grid-template-columns:minmax(0,1fr)}
+ .kn-app main .kn-stat-strip>*{border-right:0;border-bottom:1px solid var(--border)}
+ .kn-app main .kn-stat-strip>*:last-child{border-bottom:0}
+ .kn-app main :where(.flex)>:where(div,span,p){min-width:0}
+ .kn-app main :where(.field){max-width:100%}
+}
+
+@media screen and (max-width:1023.98px){
+ html{overflow-x:clip}
+ .kn-app header .flex.shrink-0.items-center.gap-1{max-width:100%}
+ .kn-app main .reader-root button[aria-label]{min-width:40px;min-height:40px}
+}
