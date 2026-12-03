@@ -29,19 +29,8 @@ async def require_user(credentials: HTTPAuthorizationCredentials|None=Depends(be
     if not user.get('id'): raise HTTPException(401,'Invalid user session.')
     await limiter.check(user['id'])
     return user['id']
-
 @app.get('/health')
-def health():
-    import shutil
-
-    return {
-        'status': 'ok',
-        'version': '1.1.2',
-        'office_preview_available': previews.available(),
-        'libreoffice_path': shutil.which('soffice'),
-        'preview_enabled': os.getenv('PREVIEW_ENABLED', '1')
-    }
-
+def health(): return {'status':'ok','version':'1.1.0'}
 @app.post('/api/documents/extract')
 async def extract_document(file: UploadFile=File(...), user_id: str=Depends(require_user)):
     filename=Path((file.filename or '').replace('\\','/')).name
@@ -89,10 +78,14 @@ async def generate_quiz(file: UploadFile=File(...), settings: str=Form(...), use
     async with httpx.AsyncClient(timeout=90) as client:
         log_id=None; status='failed'
         try:
-            r=await client.post(url+'/rpc/reserve_generation',headers=headers,json={'p_user':user_id,'p_global':max(1,min(100,int(os.getenv('GLOBAL_DAILY_GENERATIONS','15'))))})
-            if not r.is_success: raise HTTPException(503,'Quota database unavailable. Run migration 002.')
-            log_id=r.json()
-            if not log_id: raise HTTPException(429,'Daily limit reached or another generation is running. Limits reset at midnight UTC.')
+            r=await client.post(url+'/rpc/reserve_generation_v2',headers=headers,json={'p_user':user_id,'p_global':max(1,min(100,int(os.getenv('GLOBAL_DAILY_GENERATIONS','15'))))})
+            if not r.is_success: raise HTTPException(503,'Quota database unavailable. Apply migration 009.')
+            reservation=r.json()
+            reason=reservation.get('reason')
+            messages={'personal_limit':'You have generated 5 quizzes today. Your allowance resets at midnight UTC.', 'attempt_limit':'You have used 10 generation attempts today. Try again after midnight UTC.', 'global_limit':'Knovara has reached its shared daily generation limit. Try again after midnight UTC.', 'running':'Another generation is running. Wait for it to finish before trying again.'}
+            if reason in messages: raise HTTPException(429,messages[reason])
+            log_id=reservation.get('id')
+            if not log_id: raise HTTPException(503,'Invalid quota reservation response.')
             quiz=await generate(client,config,sections)
             row={'user_id':user_id,'title':(config.title.strip() or quiz.title)[:120],'subject':(config.subject.strip() or quiz.subject)[:80],'difficulty':config.difficulty,'language':config.language,'filename':filename,'questions':[q.model_dump() for q in quiz.questions]}
             saved=await client.post(url+'/quizzes',headers={**headers,'Prefer':'return=representation'},json=row)
@@ -102,8 +95,10 @@ async def generate_quiz(file: UploadFile=File(...), settings: str=Form(...), use
         except httpx.HTTPError: raise HTTPException(503,'Database or AI service unavailable.')
         finally:
             if log_id:
-                try: await client.patch(url+'/generation_logs',headers=headers,params={'id':f'eq.{log_id}'},json={'status':status})
-                except httpx.HTTPError: pass
+                try:
+                    updated=await client.patch(url+'/generation_logs',headers=headers,params={'id':f'eq.{log_id}'},json={'status':status})
+                    if not updated.is_success: __import__('logging').getLogger(__name__).error('Generation log update failed: HTTP %s',updated.status_code)
+                except httpx.HTTPError: __import__('logging').getLogger(__name__).exception('Generation log update failed')
 
 from uuid import UUID
 from .attempts import StartAttempt, Progress, start_attempt, get_attempt, update_attempt, public_attempt

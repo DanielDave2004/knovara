@@ -1,4 +1,5 @@
-import json, os, re
+import json, os, re, logging
+logger = logging.getLogger(__name__)
 from typing import Literal
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -58,7 +59,7 @@ def select_sections(sections, limit=12000):
 
 async def generate(client, settings, sections):
     key=os.getenv('GEMINI_API_KEY','').strip()
-    model=os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite').strip()
+    model=os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite').strip().removeprefix('models/')
     if not key: raise HTTPException(503,'Configure GEMINI_API_KEY in backend/.env.')
     if not re.fullmatch(r'gemini-[a-zA-Z0-9.-]+',model): raise HTTPException(503,'Invalid GEMINI_MODEL configuration.')
     # Inline the small schema to avoid unsupported JSON Schema keywords.
@@ -68,10 +69,22 @@ async def generate(client, settings, sections):
     payload={'systemInstruction':{'parts':[{'text':instruction}]},'contents':[{'role':'user','parts':[{'text':json.dumps({'settings':settings.model_dump(),'source_excerpts':sections},ensure_ascii=False)}]}], 'generationConfig':{'responseMimeType':'application/json','responseJsonSchema':schema,'maxOutputTokens':min(16384,settings.count*420+2048)}}
     try:
         r=await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':key},json=payload)
+        if not r.is_success:
+            # Only log controlled metadata; provider messages may contain private data.
+            try:
+                error=r.json().get('error',{})
+                status=error.get('status','UNKNOWN')
+                if not isinstance(status,str) or not re.fullmatch(r'[A-Z_]{1,60}',status): status='UNKNOWN'
+                message=str(error.get('message','')).lower()
+                category=next((label for label, terms in [('api_key',('api key','api_key')),('billing',('billing','free tier','free-tier','location')),('schema',('schema','response format','mime')),('token_limit',('token','maxoutput')),('model',('model',))] if any(t in message for t in terms)), 'other')
+            except (ValueError, AttributeError, TypeError): status,category='UNKNOWN','other'
+            logger.warning('Gemini request rejected model=%s http=%s status=%s category=%s',model,r.status_code,status,category)
+            if r.status_code==400:
+                messages={'api_key':'Gemini API key rejected. Check Render configuration.', 'billing':'Gemini project or billing prerequisites are not met.', 'schema':'Gemini rejected the quiz response schema. Check backend configuration.', 'token_limit':'Gemini rejected the token configuration. Try fewer questions.', 'model':'Gemini rejected the configured model.'}
+                raise HTTPException(502,messages.get(category,'Gemini rejected the request. Check Render logs for the error category.'))
         if r.status_code==429: raise HTTPException(429,'Gemini quota reached. Check AI Studio usage or try again after the quota resets.')
         if r.status_code in (401,403): raise HTTPException(503,'Gemini API access denied. Check your backend key and project permissions.')
         if r.status_code==404: raise HTTPException(503,'Gemini model unavailable. Check GEMINI_MODEL and your AI Studio project.')
-        if r.status_code==400: raise HTTPException(502,'Gemini rejected the request. Check API key, model and configuration.')
         if r.status_code!=200: raise HTTPException(502,'Gemini temporarily unavailable. Try again later.')
         data=r.json()['candidates'][0]
         if data.get('finishReason')!='STOP': raise ValueError('Incomplete or blocked response')
@@ -80,4 +93,6 @@ async def generate(client, settings, sections):
         return validate_quiz(quiz,settings,sections)
     except HTTPException: raise
     except httpx.HTTPError: raise HTTPException(502,'AI service unavailable or timed out.')
-    except (ValueError,KeyError,TypeError,IndexError,ValidationError): raise HTTPException(422,'AI output did not pass validation. Try fewer questions or a clearer document.')
+    except (ValueError,KeyError,TypeError,IndexError,ValidationError) as exc:
+        logger.warning('Gemini response validation failed: %s',type(exc).__name__)
+        raise HTTPException(422,'AI output did not pass validation. Try fewer questions or a clearer document.')
