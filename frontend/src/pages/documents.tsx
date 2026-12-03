@@ -1,3 +1,4 @@
+import {toast} from '@/components/ui/toast';
 import {readPreferences} from '@/lib/preferences';
 import {LoadingSkeleton} from '@/components/ui/loading-skeleton';
 import {useConfirm} from '@/components/ui/confirm-dialog';
@@ -17,12 +18,12 @@ export function Documents(){const ask=useConfirm();
  const library=useQuery({queryKey:key,enabled:!!session?.user.id,queryFn:async({signal})=>{const {data,error}=await client().from('documents').select('*').order('created_at',{ascending:false}).abortSignal(signal);if(error)throw error;return (data??[]) as LibraryDocument[];},refetchInterval:q=>q.state.data?.some(d=>d.preview_status==='pending')?5000:false});
  const rows=library.data??[],loading=library.isPending;
  async function refresh(){await library.refetch()}
- const uploadMutation=useMutation({mutationFn:async(file:File)=>{if(!session)throw new Error('Sign in first.');const body=new FormData();body.append('file',file);return libraryRequest('upload',session.access_token,body);},onError:e=>setError(message(e)),onSettled:()=>queryClient.invalidateQueries({queryKey:key,exact:true})});
- const removeMutation=useMutation({mutationFn:async(doc:LibraryDocument)=>{if(!session)throw new Error('Sign in first.');return libraryRequest(`${doc.id}/delete`,session.access_token);},onError:e=>setError(message(e)),onSettled:()=>queryClient.invalidateQueries({queryKey:key,exact:true})});
+ const uploadMutation=useMutation({mutationFn:async(file:File)=>{if(!session)throw new Error('Sign in first.');const body=new FormData();body.append('file',file);return libraryRequest('upload',session.access_token,body);},onSuccess:()=>toast('Document uploaded.'),onError:e=>{setError(message(e));toast(message(e),'error')},onSettled:()=>queryClient.invalidateQueries({queryKey:key,exact:true})});
+ const removeMutation=useMutation({mutationFn:async(doc:LibraryDocument)=>{if(!session)throw new Error('Sign in first.');return libraryRequest(`${doc.id}/delete`,session.access_token);},onSuccess:()=>toast('Document deleted.'),onError:e=>{setError(message(e));toast(message(e),'error')},onSettled:()=>queryClient.invalidateQueries({queryKey:key,exact:true})});
  const busy=downloading||uploadMutation.isPending||removeMutation.isPending;
  async function upload(file?:File){if(!file||!session||busy)return;setError('');if(!/\.(pdf|docx|pptx)$/i.test(file.name)||!file.size||file.size>10*MB){setError('Choose a PDF, DOCX or PPTX up to 10 MB.');return;}uploadMutation.mutate(file)}
  async function remove(doc:LibraryDocument){if(!session||busy)return;if(!await ask({title:"Delete document?",description:`${doc.filename} will be removed from your library. Existing quizzes will be kept.`,action:"Delete document",destructive:true}))return;setError('');removeMutation.mutate(doc)}
- async function download(doc:LibraryDocument){setDownloading(true);setError('');try{const blob=await downloadDocument(doc);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=doc.filename;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e){setError(message(e))}finally{setDownloading(false)}}
+ async function download(doc:LibraryDocument){setDownloading(true);setError('');try{const blob=await downloadDocument(doc);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=doc.filename;a.click();toast('Download started.');window.setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e){setError(message(e))}finally{setDownloading(false)}}
  const total=rows.reduce((n,d)=>n+d.size_bytes,0);
  const visible=rows.filter(d=>d.filename.toLowerCase().includes(query.toLowerCase())&&(format==='all'||d.extension===format)).sort((a,b)=>sort==='name'?a.filename.localeCompare(b.filename):sort==='oldest'?a.created_at.localeCompare(b.created_at):b.created_at.localeCompare(a.created_at));
  return <div className="w-full min-w-0 max-w-none space-y-4">

@@ -1,3 +1,4 @@
+import {toast} from '@/components/ui/toast';
 import {FieldError,focusInvalid} from '@/components/ui/field-error';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Link,Navigate,useNavigate} from 'react-router-dom';
@@ -20,10 +21,10 @@ export function Auth({mode}:{mode:'login'|'signup'|'forgot'|'reset'}){
  if(!forgot&&!password)errors.password='Enter your password.';else if((signup||reset)&&password.length<8)errors.password='Use at least 8 characters.';
  if(reset&&password!==form.get('confirm'))errors.confirm='Passwords do not match.';else if(reset&&!form.get('confirm'))errors.confirm='Confirm your password.';
  setFields(errors);const first=Object.keys(errors)[0];if(first){focusInvalid(element,first);return}setBusy(true);
- try{const api=client();if(signup){const {data,error}=await api.auth.signUp({email,password,options:{data:{full_name:String(form.get('name')??'').trim()},emailRedirectTo:location.origin+'/login'}});if(error)throw error;if(data.session)navigate('/dashboard',{replace:true});else setNotice('Check your email for a confirmation link before logging in.');}
+ try{const api=client();if(signup){const {data,error}=await api.auth.signUp({email,password,options:{data:{full_name:String(form.get('name')??'').trim()},emailRedirectTo:location.origin+'/login'}});if(error)throw error;if(data.session){toast('Account created.');navigate('/dashboard',{replace:true});}else setNotice('Check your email for a confirmation link before logging in.');}
  else if(forgot){const {error}=await api.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/reset-password'});if(error)throw error;setNotice('If this address has an account, check your email for a reset link.');}
- else if(reset){if(!session)throw new Error('Open a valid password reset link first.');if(password!==form.get('confirm'))throw new Error('Passwords do not match.');const {error}=await api.auth.updateUser({password});if(error)throw error;const result=await api.auth.signOut();if(result.error)throw result.error;navigate('/login',{replace:true});}
- else {const {error}=await api.auth.signInWithPassword({email,password});if(error)throw error;navigate('/dashboard',{replace:true});}}
+ else if(reset){if(!session)throw new Error('Open a valid password reset link first.');if(password!==form.get('confirm'))throw new Error('Passwords do not match.');const {error}=await api.auth.updateUser({password});if(error)throw error;const result=await api.auth.signOut();if(result.error)throw result.error;toast('Password updated.');navigate('/login',{replace:true});}
+ else {const {error}=await api.auth.signInWithPassword({email,password});if(error)throw error;toast('Signed in successfully.');navigate('/dashboard',{replace:true});}}
  catch(err){setError(err instanceof Error?err.message:'Authentication failed. Try again.');}finally{setBusy(false);}}
  async function google(){setBusy(true);setError('');try{const {error}=await client().auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/login'}});if(error)throw error;}catch(err){setError(err instanceof Error?err.message:'Google sign-in failed.');setBusy(false);}}
  if(!loading&&recovery&&!reset)return <Navigate to="/reset-password" replace/>;
