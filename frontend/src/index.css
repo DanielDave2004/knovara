@@ -64,12 +64,3 @@ html { scrollbar-gutter: stable; }
 @keyframes kn-toast-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .kn-toast-countdown { animation: kn-toast-countdown 5000ms linear forwards; }
 @media (prefers-reduced-motion: reduce) { .kn-toast-countdown { animation-timing-function: steps(5,end); } }
-
-/* A low-contrast scrollbar with a constant gutter, including during modal scroll lock. */
-html { scrollbar-gutter: stable; }
-html, .kn-app, .kn-landing, .kn-auth, .kn-app *, .kn-landing *, .kn-auth * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted-foreground) 32%, var(--background)) transparent; }
-html::-webkit-scrollbar, .kn-app ::-webkit-scrollbar, .kn-landing ::-webkit-scrollbar, .kn-auth ::-webkit-scrollbar { width: 6px; height: 6px; }
-html::-webkit-scrollbar-track, .kn-app ::-webkit-scrollbar-track, .kn-landing ::-webkit-scrollbar-track, .kn-auth ::-webkit-scrollbar-track { background: transparent; }
-html::-webkit-scrollbar-thumb, .kn-app ::-webkit-scrollbar-thumb, .kn-landing ::-webkit-scrollbar-thumb, .kn-auth ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted-foreground) 32%, var(--background)); border-radius: 999px; }
-html::-webkit-scrollbar-thumb:hover, .kn-app ::-webkit-scrollbar-thumb:hover, .kn-landing ::-webkit-scrollbar-thumb:hover, .kn-auth ::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
-@media (forced-colors: active) { html, .kn-app, .kn-landing, .kn-auth, .kn-app *, .kn-landing *, .kn-auth * { scrollbar-color: auto; } }

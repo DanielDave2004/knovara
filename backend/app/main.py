@@ -47,13 +47,7 @@ async def extract_document(file: UploadFile=File(...), user_id: str=Depends(requ
 
 from fastapi import Form
 from pydantic import ValidationError
-from .quiz import Settings, generate, select_sections, run_generation_probe
-
-@app.on_event("startup")
-async def start_optional_gemini_probe():
-    if os.getenv("GEMINI_DIAGNOSTIC_ON_STARTUP", "0") == "1":
-        asyncio.create_task(run_generation_probe())
-
+from .quiz import Settings, generate, select_sections
 
 def database_config():
     url=os.getenv('SUPABASE_URL','').rstrip('/')
