@@ -47,9 +47,9 @@ export function Landing(){
         <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Toggle navigation" aria-expanded={open} aria-controls="landing-mobile-nav" onClick={()=>setOpen(v=>!v)}>{open?<X/>:<Menu/>}</Button>
       </>}
     >
-      <div id="landing-mobile-nav" inert={!open} aria-hidden={!open} className={`grid transition-[grid-template-rows] duration-200 ease-in-out motion-reduce:transition-none lg:hidden ${open?'grid-rows-[1fr]':'grid-rows-[0fr]'}`}>
+      <div id="landing-mobile-nav" inert={!open} aria-hidden={!open} className={`absolute inset-x-0 top-full z-40 grid bg-background transition-[grid-template-rows] duration-200 ease-in-out motion-reduce:transition-none lg:hidden ${open?'grid-rows-[1fr] border-b border-border':'grid-rows-[0fr] pointer-events-none'}`}>
         <div className="min-h-0 overflow-hidden">
-          <nav className="mx-auto grid max-w-[80rem] gap-1 border-t border-border px-4 py-3 text-sm" aria-label="Mobile navigation">
+          <nav className="mx-auto grid max-h-[calc(100dvh-3.5rem)] max-w-[80rem] gap-1 overflow-y-auto border-t border-border px-4 py-3 text-sm" aria-label="Mobile navigation">
             <Link className="flex min-h-11 items-center rounded-md px-3 hover:bg-muted" to="/" onClick={()=>{closeMenu();window.scrollTo({top:0,behavior:'auto'});}}>Home</Link>
             <a className="flex min-h-11 items-center rounded-md px-3 hover:bg-muted" href="#features" onClick={e=>{e.preventDefault();closeMenu();window.setTimeout(()=>document.getElementById("features")?.scrollIntoView(),220);}}>Features</a>
             <a className="flex min-h-11 items-center rounded-md px-3 hover:bg-muted" href="#how-it-works" onClick={e=>{e.preventDefault();closeMenu();window.setTimeout(()=>document.getElementById("how-it-works")?.scrollIntoView(),220);}}>How It Works</a>
