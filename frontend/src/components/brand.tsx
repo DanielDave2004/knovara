@@ -1,4 +1,22 @@
 import {Link} from 'react-router-dom';
 import {BrandLogo} from './brand-logo';
 import {useAuth} from '@/contexts/auth';
-export function Brand({collapsed=false}:{collapsed?:boolean}={}){const {session}=useAuth();return <Link to={session?'/dashboard':'/'} aria-label={session?'Knovara — Overview':'Knovara — Home'} className={`inline-flex shrink-0 items-center whitespace-nowrap font-bold tracking-[-.035em] text-base transition-[gap] duration-200 motion-reduce:transition-none ${collapsed?"gap-1.5 lg:gap-0":"gap-1.5"}`}><BrandLogo className="size-7 shrink-0 text-primary"/><span className={`inline-flex items-center gap-1.5 overflow-hidden transition-[max-width,opacity] duration-200 ease-in-out motion-reduce:transition-none ${collapsed?"lg:max-w-0 lg:opacity-0":"lg:max-w-40 lg:opacity-100"}`}><span>Knovara</span><span className="rounded-none border border-primary/40 bg-primary/5 px-1 py-0.5 font-mono text-[10px] font-semibold leading-none tracking-normal text-primary">DEMO</span></span></Link>}
+
+export function Brand({collapsed = false}:{collapsed?: boolean}){
+  const {session}=useAuth();
+  return (
+    <Link
+      to={session?'/dashboard':'/'}
+      aria-label={session?'Knovara — Overview':'Knovara — Home'}
+      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-bold tracking-[-.035em] text-base"
+    >
+      <BrandLogo className="size-7 shrink-0 text-primary"/>
+      {!collapsed && (
+        <>
+          <span>Knovara</span>
+          <span className="rounded-none border border-primary/40 bg-primary/5 px-1 py-0.5 font-mono text-[10px] font-semibold leading-none tracking-normal text-primary">DEMO</span>
+        </>
+      )}
+    </Link>
+  );
+}
