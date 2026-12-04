@@ -1,12 +1,11 @@
-import {Link} from 'react-router-dom';
-import {ArrowRight,BookOpen,FileText,Sparkles,ChartNoAxesColumnIncreasing,CheckCircle2,Menu,ChevronRight,Library,Timer,SlidersHorizontal,Upload,ClipboardList} from 'lucide-react';
-import {useEffect,useRef,useState} from 'react';
+import {Link,useLocation} from 'react-router-dom';
+import {ArrowRight,BookOpen,Sparkles,ChartNoAxesColumnIncreasing,CheckCircle2,Menu,X,Library,Timer,SlidersHorizontal,Upload,ClipboardList} from 'lucide-react';
+import {useEffect,useState} from 'react';
 import {Brand} from '@/components/brand';
 import {SiteHeader} from '@/components/site-header';
 import {ThemeToggle} from '@/components/theme-toggle';
 import {Button} from '@/components/ui/button';
-import {Card} from '@/components/ui/card';
-import {lockModalScroll} from '@/lib/modal-scroll';
+import {SampleQuiz} from '@/components/sample-quiz';
 
 const features = [
   {icon: Library, title: 'Your Document Library', description: 'Keep your PDFs, Word documents and PowerPoint presentations in one private workspace.', detail: 'Read and reuse your materials'},
@@ -24,19 +23,16 @@ const steps = [
 
 export function Landing(){
   const [open,setOpen]=useState(false);
-  const drawerRef=useRef<HTMLDivElement>(null);
-  const menuButtonRef=useRef<HTMLButtonElement>(null);
-  const closeButtonRef=useRef<HTMLButtonElement>(null);
-
+  const {pathname}=useLocation();
+  useEffect(()=>setOpen(false),[pathname]);
   useEffect(()=>{
-    if(!open) return;
-    const unlock=lockModalScroll();
-    const previous=document.activeElement;
-    closeButtonRef.current?.focus({preventScroll:true});
-    const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault(); setOpen(false);}};
+    const media=window.matchMedia('(min-width: 1024px)');
+    const resize=()=>{if(media.matches)setOpen(false);};
+    const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false);};
+    media.addEventListener('change',resize);
     window.addEventListener('keydown',key);
-    return ()=>{unlock(); window.removeEventListener('keydown',key); if(menuButtonRef.current) menuButtonRef.current.focus({preventScroll:true}); else if(previous instanceof HTMLElement && previous.isConnected) previous.focus({preventScroll:true});};
-  },[open]);
+    return ()=>{media.removeEventListener('change',resize);window.removeEventListener('keydown',key);};
+  },[]);
 
   const closeMenu=()=>setOpen(false);
 
@@ -46,37 +42,28 @@ export function Landing(){
       navigation={<nav className="flex gap-4 text-sm text-muted-foreground" aria-label="Main navigation"><a href="#features">Features</a><a href="#how-it-works">How It Works</a></nav>}
       actions={<>
         <ThemeToggle/>
-        <Button asChild variant="ghost" className="hidden md:inline-flex"><Link to="/login">Log In</Link></Button>
-        <Button asChild className="hidden md:inline-flex"><Link to="/signup">Get Started</Link></Button>
-        <Button ref={menuButtonRef} variant="ghost" size="icon" className="md:hidden" aria-label="Toggle navigation" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Menu/></Button>
+        <Button asChild variant="ghost" className="hidden lg:inline-flex"><Link to="/login">Log In</Link></Button>
+        <Button asChild className="hidden lg:inline-flex"><Link to="/signup">Get Started</Link></Button>
+        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Toggle navigation" aria-expanded={open} aria-controls="landing-mobile-nav" onClick={()=>setOpen(v=>!v)}>{open?<X/>:<Menu/>}</Button>
       </>}
     >
-      <div aria-hidden="true" onClick={closeMenu} className={`fixed inset-0 z-40 bg-black/45 transition-opacity duration-200 motion-reduce:transition-none md:hidden ${open?'opacity-100':'pointer-events-none opacity-0'}`}/>
-      <div ref={drawerRef} className={`fixed inset-y-0 left-0 z-50 w-[min(21rem,calc(100vw-2.75rem))] border-r border-border bg-background transition-transform duration-200 ease-in-out motion-reduce:transition-none md:hidden ${open?'translate-x-0':'-translate-x-full'}`}>
-        <div className="relative border-b border-border px-4 py-4"><Brand/><button ref={closeButtonRef} type="button" aria-label="Close navigation" onClick={closeMenu} className="absolute right-0 top-14 z-10 grid size-8 translate-x-1/2 place-items-center rounded-full border border-border bg-card text-muted-foreground shadow-lg shadow-black/20 transition-colors duration-150 hover:border-primary hover:text-primary"><ChevronRight size={16}/></button></div>
-        <nav className="grid gap-2 p-4 text-sm" aria-label="Mobile navigation">
-          <Link className="rounded-md border border-transparent px-3 py-2.5 hover:border-border hover:bg-muted" to="/" onClick={()=>{closeMenu();window.scrollTo({top:0,behavior:'auto'});}}>Home</Link>
-          <a className="rounded-md border border-transparent px-3 py-2.5 hover:border-border hover:bg-muted" href="#features" onClick={closeMenu}>Features</a>
-          <a className="rounded-md border border-transparent px-3 py-2.5 hover:border-border hover:bg-muted" href="#how-it-works" onClick={closeMenu}>How It Works</a>
-          <div className="my-2 border-t border-border"/>
-          <Button asChild variant="outline" className="h-11 w-full justify-between"><Link to="/login" onClick={closeMenu}><span>Log In</span><ArrowRight size={16}/></Link></Button>
-          <Button asChild className="h-11 w-full justify-between"><Link to="/signup" onClick={closeMenu}><span>Sign Up</span><ArrowRight size={16}/></Link></Button>
-        </nav>
+      <div id="landing-mobile-nav" inert={!open} aria-hidden={!open} className={`grid transition-[grid-template-rows] duration-200 ease-in-out motion-reduce:transition-none lg:hidden ${open?'grid-rows-[1fr]':'grid-rows-[0fr]'}`}>
+        <div className="min-h-0 overflow-hidden">
+          <nav className="mx-auto grid max-w-[80rem] gap-1 border-t border-border px-4 py-3 text-sm" aria-label="Mobile navigation">
+            <Link className="flex min-h-11 items-center rounded-md px-3 hover:bg-muted" to="/" onClick={()=>{closeMenu();window.scrollTo({top:0,behavior:'auto'});}}>Home</Link>
+            <a className="flex min-h-11 items-center rounded-md px-3 hover:bg-muted" href="#features" onClick={e=>{e.preventDefault();closeMenu();window.setTimeout(()=>document.getElementById("features")?.scrollIntoView(),220);}}>Features</a>
+            <a className="flex min-h-11 items-center rounded-md px-3 hover:bg-muted" href="#how-it-works" onClick={e=>{e.preventDefault();closeMenu();window.setTimeout(()=>document.getElementById("how-it-works")?.scrollIntoView(),220);}}>How It Works</a>
+            <div className="my-2 border-t border-border"/>
+            <div className="grid grid-cols-2 gap-2">
+              <Button asChild variant="outline" className="min-h-11 w-full"><Link to="/login" onClick={closeMenu}>Log In</Link></Button>
+              <Button asChild className="min-h-11 w-full"><Link to="/signup" onClick={closeMenu}>Sign Up</Link></Button>
+            </div>
+          </nav>
+        </div>
       </div>
     </SiteHeader>
 
-    <main>
-      <section id="home" className="max-w-[80rem] mx-auto px-4 py-8 md:py-12 grid lg:grid-cols-[1.15fr_.85fr] gap-6 lg:gap-6 items-center">
-        <div>
-          <span className="inline-flex items-center gap-2 kn-meta border-b border-border pb-2"><BookOpen size={15}/> Built for Students</span>
-          <h1 className="mt-3 text-[2.75rem] sm:text-[4rem] font-bold tracking-tight leading-[1.08]">Study your notes. <br/>Test what you know.</h1>
-          <p className="mt-3 text-lg sm:text-xl leading-relaxed text-muted-foreground">Create practice quizzes from your lecture slides, notes and readings. Review the answers and track your results.</p>
-          <div className="flex flex-wrap gap-3 mt-4"><Button asChild><Link to="/signup">Get Started <ArrowRight size={17}/></Link></Button><Button asChild variant="outline"><Link to="/login">Log In</Link></Button></div>
-          <p className="mt-3 text-sm text-muted-foreground">PDF, Word and PowerPoint files supported.</p>
-        </div>
-        <Card className="p-4 sm:p-4"><div className="flex items-center justify-between"><span className="text-base font-semibold">Practice Preview</span><span className="kn-meta">Sample Quiz</span></div><div className="mt-3 rounded-lg bg-accent p-4"><div className="flex items-center gap-3"><FileText className="text-primary"/><div><p className="font-medium text-base">Computer Science Notes.pdf</p><p className="kn-meta">Illustrative learning material</p></div></div></div><div className="mt-3 flex justify-between kn-meta"><span>Question 1 of 5</span><span>20%</span></div><div className="h-2 bg-muted rounded-sm mt-2"><div className="h-full w-1/5 bg-primary rounded-sm"/></div><h2 className="text-lg font-semibold mt-3">Which data structure follows FIFO?</h2><div className="grid gap-2 mt-3">{['Stack','Queue','Tree','Graph'].map(s=><div key={s} className={`flex items-center justify-between p-3 rounded-lg border text-base ${s==='Queue'?'border-primary bg-primary/10 text-primary':'border-border'}`}>{s}{s==='Queue'&&<CheckCircle2 size={18}/>}</div>)}</div><p className="kn-meta mt-3">A queue processes items in first-in, first-out order.</p></Card>
-      </section>
-      <section id="features" aria-labelledby="features-title" className="scroll-mt-16 border-y border-border bg-card">
+    <main><section id="home" className="max-w-[80rem] mx-auto px-4 py-5 md:py-6 xl:py-8 grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] gap-4 lg:gap-6 items-center"><div><span className="inline-flex items-center gap-2 kn-meta border-b border-border pb-2"><BookOpen size={15}/> Built for Students</span><h1 className="mt-3 text-[clamp(1.875rem,8vw,2.5rem)] sm:text-[clamp(2.75rem,4.5vw,4rem)] font-bold tracking-tight leading-[1.08]">Study your notes. <br/>Test what you know.</h1><p className="mt-3 text-base xl:text-lg leading-relaxed text-muted-foreground">Create practice quizzes from your lecture slides, notes and readings. Review the answers and track your results.</p><div className="flex flex-wrap gap-3 mt-4"><Button asChild><Link to="/signup">Get Started <ArrowRight size={17}/></Link></Button><Button asChild variant="outline"><Link to="/login">Log In</Link></Button></div><p className="mt-3 text-sm text-muted-foreground">PDF, Word and PowerPoint files supported.</p><p className="mt-2 max-w-xl text-xs leading-relaxed text-muted-foreground">A functional portfolio demo for educational and demonstration purposes. AI generation and service availability are subject to free-tier limits.</p></div><SampleQuiz/> </section><section id="features" aria-labelledby="features-title" className="scroll-mt-16 border-y border-border bg-card">
         <div className="mx-auto max-w-[80rem] px-4 py-8 md:py-10">
           <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div><p className="kn-meta mb-1 font-medium uppercase text-primary">Features</p><h2 id="features-title" className="text-2xl font-bold tracking-tight">Everything you need to study</h2><p className="mt-1 text-sm text-muted-foreground">Your learning materials, quizzes and progress in one place.</p></div>
@@ -93,6 +80,6 @@ export function Landing(){
         <div className="mt-4 flex flex-col items-start justify-between gap-3 rounded-lg border border-border bg-accent p-4 sm:flex-row sm:items-center"><div><h3 className="text-base font-semibold">Ready to create your first quiz?</h3><p className="mt-1 text-sm text-muted-foreground">Choose a study document to get started.</p></div><Button asChild><Link to="/create">Create a quiz <ArrowRight size={15}/></Link></Button></div>
       </section>
     </main>
-    <footer className="border-t border-border bg-card"><div className="max-w-[80rem] mx-auto p-4 flex flex-wrap justify-between items-center gap-3"><Brand/><span className="kn-meta">Knovara · Study from your own materials</span></div></footer>
+    <footer className="border-t border-border bg-card"><div className="max-w-[80rem] mx-auto p-4 flex flex-wrap justify-between items-center gap-3"><Brand/><div className="max-w-xl text-xs leading-relaxed text-muted-foreground sm:text-right"><p className="font-medium text-foreground">Independent full-stack portfolio project</p><p className="mt-1">For demonstration and educational purposes. Please use sample or non-sensitive study materials.</p></div></div></footer>
   </div>;
 }
