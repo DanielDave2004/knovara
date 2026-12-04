@@ -108,3 +108,31 @@ html::-webkit-scrollbar-thumb:hover, .kn-app ::-webkit-scrollbar-thumb:hover, .k
  .kn-app header .flex.shrink-0.items-center.gap-1{max-width:100%}
  .kn-app main .reader-root button[aria-label]{min-width:40px;min-height:40px}
 }
+
+/* Mobile alignment: preserve desktop rules and avoid splitting short labels. */
+@media (max-width:1023.98px){
+ .kn-app{overflow-wrap:break-word}
+ .kn-app .kn-reader-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
+ .kn-app .kn-reader-identity{width:100%;min-width:0}
+ .kn-app .kn-reader-identity>div:last-child{flex:1;min-width:0}
+ .kn-app .kn-reader-heading .kn-reader-filename{font-size: .875rem;line-height:1.4;overflow-wrap:anywhere;word-break:normal}
+ .kn-app .kn-reader-actions{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);gap:.375rem}
+ .kn-app .kn-reader-actions>*{min-width:0;padding-inline:.375rem;white-space:nowrap;font-size:.75rem}
+ .kn-app .kn-reader-actions svg{flex-shrink:0}
+ .kn-app .kn-avatar-grid>button{min-width:0;min-height:0;aspect-ratio:1}
+ .kn-app .kn-avatar-grid>button>svg{max-width:100%}
+ .kn-app .kn-stat-value{white-space:nowrap}
+}
+@media(max-width:639.98px){
+ .kn-app main{padding:.625rem}
+ .kn-app main .kn-avatar-grid{gap:.25rem}
+ .kn-app main .kn-reader-heading{padding:.5rem}
+ .kn-app main .kn-reader-actions>a,.kn-app main .kn-reader-actions>button{min-height:44px}
+ .kn-app main .kn-reader-identity .kn-file-badge{white-space:nowrap}
+}
+
+@media(max-width:359.98px){
+ .kn-app .kn-reader-actions>a svg,.kn-app .kn-reader-actions>button:not([aria-label]) svg{display:none}
+ .kn-app .kn-reader-actions>*{font-size:.6875rem}
+ .kn-app .kn-avatar-grid>button{padding:0}
+}
