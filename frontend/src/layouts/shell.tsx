@@ -6,7 +6,7 @@ import {useUserProfile} from '@/lib/profile';
 import {useConfirm} from '@/components/ui/confirm-dialog';
 import {useState,useEffect,useRef} from 'react';
 import {NavLink,Outlet,useLocation,Link} from 'react-router-dom';
-import {LayoutDashboard,FilePlus2,Library,ChartNoAxesColumnIncreasing,Settings,Menu,BookOpen,History,UserRound,ChevronDown,LogOut,ChevronLeft,ChevronRight} from 'lucide-react';
+import {LayoutDashboard,FilePlus2,Library,ChartNoAxesColumnIncreasing,Settings,Menu,X,BookOpen,History,UserRound,ChevronDown,LogOut,ChevronLeft,ChevronRight} from 'lucide-react';
 import {useAuth} from '@/contexts/auth';
 import {client} from '@/lib/supabase';
 import {SiteHeader} from '@/components/site-header';
@@ -135,7 +135,7 @@ export function Shell(){
             </button>
           }
           sidebarCollapsed={collapsed}
-          pageTitle={headerTitle}
+          pageTitle={desktop?headerTitle:current}
           leading={
             <Button
               ref={mobileTrigger}
@@ -196,52 +196,7 @@ export function Shell(){
       <div className={`w-full max-w-none lg:grid lg:items-start lg:transition-[grid-template-columns] lg:duration-200 lg:ease-in-out motion-reduce:transition-none ${collapsed?'lg:grid-cols-[60px_minmax(0,1fr)]':'lg:grid-cols-[208px_minmax(0,1fr)]'}`}>
         <div aria-hidden="true" onClick={()=>setOpen(false)} className={`fixed inset-0 z-40 bg-black/45 transition-opacity duration-200 motion-reduce:transition-none lg:hidden ${open?'opacity-100':'pointer-events-none opacity-0'}`}/>
 
-        <aside
-          ref={drawerRef}
-          id="navigation"
-          role={!desktop?'dialog':undefined}
-          aria-modal={!desktop&&open?true:undefined}
-          aria-label="Workspace navigation"
-          inert={!desktop&&!open?true:undefined}
-          className={`fixed inset-y-0 left-0 z-50 flex w-[min(21rem,calc(100vw-2.75rem))] flex-col border-r border-border bg-background min-w-0 transition-transform duration-200 ease-in-out motion-reduce:transition-none ${open?'translate-x-0':'-translate-x-full'} top-14 pb-3 lg:translate-x-0 lg:sticky lg:top-[57px] lg:z-auto lg:w-auto lg:h-[calc(100dvh-57px)] lg:self-start lg:px-2 lg:py-3`}
-        >
-          <div className="relative border-b border-border px-4 py-4 lg:hidden">
-            <Brand/>
-            <button
-              ref={closeRef}
-              type="button"
-              aria-label="Close navigation"
-              onClick={()=>setOpen(false)}
-              className="absolute right-0 top-14 z-10 grid size-8 translate-x-1/2 place-items-center rounded-full border border-border bg-card text-muted-foreground shadow-lg shadow-black/20 transition-colors duration-150 hover:border-primary hover:text-primary"
-            >
-              <ChevronRight size={16}/>
-            </button>
-          </div>
-
-          <div className="min-w-0 flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-3 [scrollbar-width:thin] lg:px-0 lg:py-0">
-            <nav id="workspace-links" aria-label="Workspace" className="space-y-1.5">
-              {links.map(({to,label,icon:Icon})=> (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={to!=='/documents'&&to!=='/quizzes'}
-                  aria-label={label}
-                  title={collapsed?label:undefined}
-                  onClick={()=>setOpen(false)}
-                  className={({isActive})=>`flex min-w-0 items-center gap-3 overflow-hidden rounded-md border-l-2 border-transparent px-3 py-2.5 text-sm font-medium ${collapsed?'lg:justify-center lg:px-0 lg:gap-0':'lg:px-2'} ${isActive?'bg-muted text-primary border-primary':'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
-                >
-                  <Icon size={18} className="shrink-0"/>
-                  <span aria-hidden="true" className={`min-w-0 overflow-hidden whitespace-nowrap transition-opacity duration-150 ${collapsed?'lg:w-0 lg:opacity-0':'lg:opacity-100'}`}>{label}</span>
-                </NavLink>
-              ))}
-            </nav>
-          </div>
-
-          <div className={`mt-1 border-t border-border pt-3 px-3 text-xs text-muted-foreground flex items-center gap-2 min-w-0 overflow-hidden lg:shrink-0 ${collapsed?'lg:justify-center lg:px-0 lg:gap-0':'lg:px-2'}`}>
-            <BookOpen size={16} className="shrink-0"/>
-            <span className={`min-w-0 overflow-hidden whitespace-nowrap transition-opacity duration-150 ${collapsed?'lg:w-0 lg:opacity-0':'lg:opacity-100'}`}>Personal Study Space</span>
-          </div>
-        </aside>
+        <aside ref={drawerRef} id="navigation" role={!desktop?'dialog':undefined} aria-modal={!desktop&&open?true:undefined} aria-label="Workspace navigation" inert={!desktop&&!open} className={`kn-mobile-drawer fixed inset-y-0 left-0 z-50 flex w-[min(19rem,calc(100%_-_2rem))] flex-col border-r border-border bg-background min-w-0 p-3 transition-transform duration-200 ease-in-out motion-reduce:transition-none ${open?'translate-x-0':'-translate-x-full'} lg:translate-x-0 lg:sticky lg:bottom-auto lg:top-[57px] lg:z-auto lg:w-auto lg:h-[calc(100dvh-57px)] lg:self-start lg:px-2 lg:py-3`}><div className="mb-3 flex items-center justify-between gap-2 border-b border-border pb-3 lg:hidden"><Brand/><Button ref={closeRef} variant="ghost" size="icon" aria-label="Close navigation" onClick={()=>setOpen(false)}><X size={20}/></Button></div><div className="min-w-0 flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-width:thin]"><nav id="workspace-links" aria-label="Workspace" className="space-y-1">{links.map(({to,label,icon:Icon})=><NavLink key={to} to={to} end={to!=='/documents'&&to!=='/quizzes'} aria-label={label} title={collapsed?label:undefined} onClick={()=>setOpen(false)} className={({isActive})=>`flex gap-3 items-center px-3 py-2 rounded-md border-l-2 border-transparent text-sm font-medium min-w-0 overflow-hidden lg:gap-2 ${collapsed?'lg:justify-center lg:px-0 lg:gap-0':'lg:px-2'} ${isActive?'bg-muted text-primary border-primary':'text-muted-foreground hover:bg-muted hover:text-foreground'}`}><Icon size={18} className="shrink-0"/><span aria-hidden="true" className={`min-w-0 overflow-hidden whitespace-nowrap transition-opacity duration-150 ${collapsed?"lg:w-0 lg:opacity-0":"lg:opacity-100"}`}>{label}</span></NavLink>)}</nav></div><div className={`mt-3 border-t border-border pt-3 px-3 text-xs text-muted-foreground flex gap-2 items-center min-w-0 overflow-hidden lg:shrink-0 ${collapsed?"lg:justify-center lg:px-0 lg:gap-0":"lg:px-2"}`}><BookOpen size={16} className="shrink-0"/><span className={`min-w-0 overflow-hidden whitespace-nowrap transition-opacity duration-150 ${collapsed?"lg:w-0 lg:opacity-0":"lg:opacity-100"}`}>Personal Study Space</span></div></aside>
 
         <main id="main" inert={!desktop&&open?true:undefined} tabIndex={-1} className="min-w-0 p-3 md:p-4 lg:p-5">
           {desktop && current!==headerTitle && <div className="kn-meta mb-3">{current}</div>}
