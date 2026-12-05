@@ -6,7 +6,9 @@ import {useState,useRef,useEffect} from 'react';
 import {useNavigate,useSearchParams,Link} from 'react-router-dom';
 import {FileUp,FileText,LoaderCircle,X,CheckCircle2,AlertCircle,BookOpen,Search,ArrowRight} from 'lucide-react';
 import {getDocument,downloadDocument,libraryRequest,type LibraryDocument} from '@/lib/documents';
-import {useQuery,useQueryClient} from '@tanstack/react-query';
+import {useQueryClient} from '@tanstack/react-query';
+import {useDocuments} from '@/hooks/useDocuments';
+import {useGenerationUsage} from '@/hooks/useGenerationUsage';
 import {client} from '@/lib/supabase';
 import {useAuth} from '@/contexts/auth';
 
@@ -48,20 +50,10 @@ export function CreateQuiz(){
   const [libraryOpen,setLibraryOpen]=useState(false);
   const [librarySearch,setLibrarySearch]=useState('');
   const queryClient=useQueryClient();
-  const quota=useQuery({
-    queryKey:['settings-generation-usage',session?.user.id],
-    enabled:!!session?.user.id,
-    queryFn:async()=>{const {data,error}=await client().rpc('my_generation_usage');if(error)throw error;return Number(data)},
-    refetchOnMount:'always',
-  });
+  const quota=useGenerationUsage(session?.user.id,true);
   const reset=new Date();reset.setUTCHours(24,0,0,0);
 
-  const library=useQuery({
-    queryKey:['documents',session?.user.id],
-    enabled:libraryOpen&&!!session?.user.id,
-    queryFn:async({signal})=>{const {data,error}=await client().from('documents').select('*').order('created_at',{ascending:false}).abortSignal(signal);if(error)throw error;return (data??[]) as LibraryDocument[];},
-    refetchInterval:q=>q.state.data?.some(d=>d.preview_status==='pending')?5000:false,
-  });
+  const library=useDocuments(session?.user.id,{enabled:libraryOpen,pollPending:true});
   const readyDocuments=(library.data??[]).filter(d=>d.status==='ready'&&d.filename.toLowerCase().includes(librarySearch.trim().toLowerCase()));
   const busy=status==='reading'||status==='saving'||generating;
 

@@ -2,7 +2,7 @@ import {lockModalScroll} from '@/lib/modal-scroll';
 import {Brand} from '@/components/brand';
 import {toast} from '@/components/ui/toast';
 import {ProfileAvatar} from '@/components/profile-avatar';
-import {useUserProfile} from '@/lib/profile';
+import {useUserProfile} from '@/hooks/useUserProfile';
 import {useConfirm} from '@/components/ui/confirm-dialog';
 import {useState,useEffect,useRef} from 'react';
 import {NavLink,Outlet,useLocation,Link} from 'react-router-dom';

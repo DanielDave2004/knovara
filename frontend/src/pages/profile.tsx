@@ -9,7 +9,7 @@ import {useAuth} from '@/contexts/auth';
 import {client} from '@/lib/supabase';
 import {Button} from '@/components/ui/button';
 import {ProfileAvatar,avatarGroups} from '@/components/profile-avatar';
-import {profileKey,useUserProfile,type ProfileRecord} from '@/lib/profile';
+import {profileKey,useUserProfile,type ProfileRecord} from '@/hooks/useUserProfile';
 export function Profile(){
  const ask=useConfirm();const {session}=useAuth();const id=session?.user.id??'';const queryClient=useQueryClient();const profile=useUserProfile(id);
  const [name,setName]=useState('');const [avatar,setAvatar]=useState<string|null>(null);const [dirty,setDirty]=useState(false);const [busy,setBusy]=useState(false);const [nameError,setNameError]=useState('');const [status,setStatus]=useState('');const [failed,setFailed]=useState(false);

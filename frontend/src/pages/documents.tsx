@@ -3,19 +3,19 @@ import {readPreferences} from '@/lib/preferences';
 import {LoadingSkeleton} from '@/components/ui/loading-skeleton';
 import {useConfirm} from '@/components/ui/confirm-dialog';
 import {useRef,useState} from 'react';
-import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
+import {useMutation,useQueryClient} from '@tanstack/react-query';
 import {Link} from 'react-router-dom';
 import {BookOpen,Upload,Download,Trash2,Search,RefreshCw,LayoutGrid,List,Plus,ArrowRight} from 'lucide-react';
 import {useAuth} from '@/contexts/auth';
-import {client} from '@/lib/supabase';
+import {documentsKey,useDocuments} from '@/hooks/useDocuments';
 import {Button} from '@/components/ui/button';
 import {downloadDocument,libraryRequest,type LibraryDocument} from '@/lib/documents';
 const MB=1024*1024;
 function message(e:unknown){return e instanceof Error?e.message:typeof e==='object'&&e!==null&&'message' in e?String(e.message):'Document operation failed.'}
 export function Documents(){const ask=useConfirm();
  const {session}=useAuth();const [query,setQuery]=useState(''),[error,setError]=useState(''),[downloading,setDownloading]=useState(false);const input=useRef<HTMLInputElement>(null);const [layout,setLayout]=useState<'shelf'|'list'>(()=>readPreferences(session?.user.id).layout),[format,setFormat]=useState('all'),[sort,setSort]=useState('recent'),[drag,setDrag]=useState(false);
- const queryClient=useQueryClient();const key=['documents',session?.user.id] as const;
- const library=useQuery({queryKey:key,enabled:!!session?.user.id,queryFn:async({signal})=>{const {data,error}=await client().from('documents').select('*').order('created_at',{ascending:false}).abortSignal(signal);if(error)throw error;return (data??[]) as LibraryDocument[];},refetchInterval:q=>q.state.data?.some(d=>d.preview_status==='pending')?5000:false});
+ const queryClient=useQueryClient();const key=documentsKey(session?.user.id);
+ const library=useDocuments(session?.user.id,{pollPending:true});
  const rows=library.data??[],loading=library.isPending;
  async function refresh(){await library.refetch()}
  const uploadMutation=useMutation({mutationFn:async(file:File)=>{if(!session)throw new Error('Sign in first.');const body=new FormData();body.append('file',file);return libraryRequest('upload',session.access_token,body);},onSuccess:()=>toast('Document uploaded.'),onError:e=>{setError(message(e));toast(message(e),'error')},onSettled:()=>queryClient.invalidateQueries({queryKey:key,exact:true})});

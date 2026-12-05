@@ -5,7 +5,8 @@ import {useQuery} from '@tanstack/react-query';
 import {UserRound,Palette,BookOpen,Database,Shield,Info} from 'lucide-react';
 import {useAuth} from '@/contexts/auth';
 import {client} from '@/lib/supabase';
-import {type LibraryDocument} from '@/lib/documents';
+import {useDocuments} from '@/hooks/useDocuments';
+import {useGenerationUsage} from '@/hooks/useGenerationUsage';
 import {readPreferences,savePreferences,defaults,questionTypes,readTheme,saveTheme,type Preferences,type Theme} from '@/lib/preferences';
 import {Button} from '@/components/ui/button';
 import {LoadingSkeleton} from '@/components/ui/loading-skeleton';
@@ -19,9 +20,9 @@ const mib=(n:number)=>(n/1048576).toFixed(2)+' MiB';
 function Usage({label,used,max,display}:{label:string;used:number;max:number;display:string}){return <div className="space-y-1"><div className="flex flex-wrap justify-between gap-1 text-sm"><span>{label}</span><span className="font-mono text-xs">{display}</span></div><progress className="h-2 w-full accent-primary" aria-label={label} value={Math.min(used,max)} max={max}/></div>}
 export function SettingsPage(){const {session}=useAuth();const id=session?.user.id??'';const ask=useConfirm();const [prefs,setPrefs]=useState(()=>readPreferences(id));const [theme,setTheme]=useState(readTheme);const [busy,setBusy]=useState(false);
  useEffect(()=>{const sync=()=>setTheme(readTheme());window.addEventListener('knovara-theme-change',sync);window.addEventListener('storage',sync);return()=>{window.removeEventListener('knovara-theme-change',sync);window.removeEventListener('storage',sync)}},[]);
- const library=useQuery({queryKey:['documents',id],enabled:!!id,queryFn:async({signal})=>{const {data,error}=await client().from('documents').select('*').order('created_at',{ascending:false}).abortSignal(signal);if(error)throw error;return (data??[]) as LibraryDocument[]}});
+ const library=useDocuments(id);
  const profile=useQuery({queryKey:['settings-profile',id],enabled:!!id,queryFn:async()=>{const {data,error}=await client().from('profiles').select('full_name').eq('id',id).single();if(error)throw error;return data}});
- const quota=useQuery({queryKey:['settings-generation-usage',id],enabled:!!id,queryFn:async()=>{const {data,error}=await client().rpc('my_generation_usage');if(error)throw error;return Number(data)}});
+ const quota=useGenerationUsage(id);
  function report(message:string,error=false){toast(message,error?'error':'success')}
  function update<K extends keyof Preferences>(k:K,v:Preferences[K]){setPrefs(p=>({...p,[k]:v}))}
  async function save(){if(!prefs.types.length){report('Choose at least one question type.',true);return}if(!await ask({title:'Save Study Preferences?',description:'Use these defaults for new quizzes and study sessions on this device.',action:'Save Preferences'}))return;try{savePreferences(id,prefs);report('Study preferences saved.')}catch{report('Unable to save preferences on this device.',true)}}
