@@ -1,6 +1,8 @@
 begin;
-create or replace function public.reserve_generation_v2(p_user uuid,p_global integer) returns jsonb
-language plpgsql security definer set search_path='' as $$
+create or replace function public.reserve_generation_v2(
+    p_user uuid, p_global integer
+) returns jsonb
+language plpgsql security definer set search_path = '' as $$
 declare result uuid; day_start timestamptz := date_trunc('day',now() at time zone 'UTC') at time zone 'UTC';
 begin
  perform pg_advisory_xact_lock(824591);
@@ -12,9 +14,14 @@ begin
  insert into public.generation_logs(user_id) values(p_user) returning id into result;
  return jsonb_build_object('id',result);
 end; $$;
-revoke all on function public.reserve_generation_v2(uuid,integer) from public, anon, authenticated;
-grant execute on function public.reserve_generation_v2(uuid,integer) to service_role;
-create or replace function public.my_generation_usage() returns integer language sql stable security definer set search_path='' as $$
+revoke all on function public.reserve_generation_v2(uuid, integer) from public,
+anon,
+authenticated;
+grant execute on function public.reserve_generation_v2(
+    uuid, integer
+) to service_role;
+create or replace function public.my_generation_usage() returns integer language sql stable security definer set search_path
+= '' as $$
  select count(*)::integer from public.generation_logs where user_id=(select auth.uid()) and status='success' and created_at >= (date_trunc('day',now() at time zone 'UTC') at time zone 'UTC');
 $$;
 revoke all on function public.my_generation_usage() from public, anon;
