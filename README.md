@@ -1,7 +1,9 @@
 # Knovara — Phase 3
+
 React + Vite + TypeScript. Includes all Phase 1–2 UI plus Supabase authentication and profiles.
 
 ## Setup
+
 1. Create a free Supabase project at https://supabase.com/dashboard.
 2. Open SQL Editor, paste and run `supabase/migrations/001_profiles.sql` in a new query. This creates private per-user profiles, an automatic signup trigger, and row-level security.
 3. In the project Connect dialog copy the project URL and publishable key (legacy anon key also works). Never use the service-role or secret key in Vite.
@@ -21,9 +23,11 @@ React + Vite + TypeScript. Includes all Phase 1–2 UI plus Supabase authenticat
 9. `npm run build` checks TypeScript and builds production assets. For Vercel use frontend as root, Vite preset, output dist, and the two VITE variables.
 
 ## Scope and limitations
+
 No live Supabase project is configured in this archive. Quiz pages remain placeholders, stats are initial zero values, and no original documents are stored. Profile edits are persisted in PostgreSQL; dashboard greeting currently uses signup metadata. Google and email flows require provider configuration. No Python or Google Gemini setup until later phases. Browser and live authentication testing must be performed with your own project. Never commit `.env.local`.
 
 ## Phase 4: Document processing
+
 Keep your existing frontend/.env.local and Supabase project. No new migration is needed. Add VITE_API_URL=http://localhost:8000 to frontend/.env.local.
 
 In PowerShell, from the project root:
@@ -73,6 +77,7 @@ Provider update: Gemini 3.5 Flash-Lite is the default model. The backend uses th
 Testing: run backend unit tests as described above. Live Gemini, Supabase and frontend build require local testing with your credentials.
 
 ### Format update
+
 Legacy .ppt uploads are rejected. PDF, DOCX and PPTX are supported. LibreOffice is no longer required; remove LIBREOFFICE_PATH from your existing backend .env if present. No database migration is required for this update.
 
 ## Phase 6 — interactive quizzes (0.6.0)
@@ -86,6 +91,7 @@ Scoring is performed on the server using the stored quiz snapshot; text answers 
 Tests: `python -m unittest discover -s tests -v` from backend. 19 unit tests passed in the build environment. Frontend npm dependencies were not cached, so TypeScript/Vite build and browser behavior could not be tested. Live Supabase migration and persistence also require local testing.
 
 ## Phase 7–9 update (0.9.0)
+
 Preserve frontend/.env.local and backend/.env from your working Phase 6. Run ONLY `supabase/migrations/004_management.sql` in Supabase SQL Editor after migrations 001–003. This adds favorite/archive flags, indexes, and attempt subject snapshots. Deleting quizzes preserves prior attempts (including unfinished attempts); deleted quizzes cannot be retaken. Existing attempt questions are unchanged. Restart both servers, install dependencies from existing manifests, and check `/health` for 0.9.0.
 
 Phase 7: searchable paginated library, subject and difficulty filters, sort, favorite/archive/restore, duplicate/delete, edit title/subject/questions/options/accepted answers/explanations, reorder and remove, add identification questions, browser Print / Save PDF (optional answer key). Edited questions are marked as student-edited rather than retaining misleading source evidence. History retains the Phase 6 latest 100 attempt list.
@@ -110,4 +116,5 @@ Based on the existing Knovara 0.9.0 source and its theme-aware K branding. The l
 Validation in preparation environment: 31 Python tests passed (including 6 library tests); frontend dependency installation failed because the npm cache did not contain dependencies. Full TypeScript/Vite build, browser PDF rendering, SQL migration, Storage API calls, and live two-account RLS testing are unverified. No production deployment performed.
 
 ## Library refresh (v1.1.1)
+
 Book-inspired shelf and list layouts, format filters, sorting, drag-and-drop upload, and a reading guide. PDF text search lists matching pages and jumps to a selected page. Last page is saved locally per account and document on the current browser. Search is text-only and does not highlight exact passages or OCR scanned pages. Existing 005_documents.sql migration is sufficient; no new database changes or credentials. Backend version remains 1.1.0. Frontend TypeScript syntax checked; full build and live browser tests pending.
